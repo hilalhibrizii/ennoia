@@ -1,0 +1,30 @@
+name: Feature Request
+description: Suggest a new feature, widget, database view, or UX improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this feature working on Desktop and/or Android.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Block Editor / KaTeX
+        - Databases & Side Peek
+        - Per-Project Graph & Canvas
+        - Android UI & Home Screen Widgets
+        - Cloud Sync (Supabase RLS)
+        - Other

@@ -2,6 +2,11 @@
   <img src="public/ennoia-logo.svg" alt="Ennoia Logo" width="72" height="72" />
   <h1>Ennoia</h1>
   <p>
+    <a href="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml"><img src="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/hilalhibrizii/ennoia/releases"><img src="https://img.shields.io/github/v/release/hilalhibrizii/ennoia?include_prereleases" alt="Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  </p>
+  <p>
     <strong>Local-first, cross-platform knowledge workspace combining Notion-style blocks &amp; databases with Obsidian-style per-project Graphs, native Android Home Screen Widgets, and optional end-to-end RLS Cloud Sync.</strong>
   </p>
   <p>
@@ -152,6 +157,10 @@ To sign the generated APK for installation on Android devices, align with `zipal
 | `Ctrl+/` | Open Full Keyboard Shortcuts Reference |
 
 ---
+
+## Contributing
+
+Contributions are very welcome! Check out the [`good first issue`](https://github.com/hilalhibrizii/ennoia/labels/good%20first%20issue) and [`help wanted`](https://github.com/hilalhibrizii/ennoia/labels/help%20wanted) issues, and read [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
 ## License
 
