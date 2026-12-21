@@ -1,0 +1,49 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+release/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Environment & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+
+# Signing keys, certificates & local databases
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Compiled binaries & mobile packages
+*.apk
+*.aab
+*.idsig
+*.exe
+*.msi
+*.dmg
+*.AppImage
+
+# Android build caches & generated native libs
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/.kotlin/
+src-tauri/gen/android/.tauri/
+src-tauri/gen/android/build/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/app/src/main/jniLibs/
+src-tauri/gen/android/local.properties
+src-tauri/gen/android/key.properties
+src-tauri/gen/android/keystore.properties
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

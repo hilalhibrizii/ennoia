@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_agenda_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/ennoia_widget_bg"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@mipmap/ic_launcher"
+            android:contentDescription="Ennoia" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="8dp"
+            android:text="Agenda &amp; Target"
+            android:textColor="#F3F2EF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/w_agenda_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Terdekat"
+            android:textColor="#8E8D89"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_agenda_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/ennoia_widget_pill"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="11dp"
+        android:paddingVertical="7dp"
+        android:text="16 Des  ·  1. Orientasi &amp; Setup"
+        android:textColor="#ECEBE8"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/w_agenda_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/ennoia_widget_pill"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="11dp"
+        android:paddingVertical="7dp"
+        android:text="22 Des  ·  2. Bilangan Kompleks"
+        android:textColor="#ECEBE8"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/w_agenda_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/ennoia_widget_pill"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="11dp"
+        android:paddingVertical="7dp"
+        android:text="30 Des  ·  3. Vektor, Matriks &amp; Dirac"
+        android:textColor="#A09F9B"
+        android:textSize="13sp" />
+</LinearLayout>
