@@ -1125,54 +1125,68 @@ export class RelationMapView {
 
   private applyFlowLayout(kind: FlowLayoutKind): void {
     if (this.nodes.length === 0) return;
-    const coords = computeFlowLayout(
-      this.nodes.map((n) => n.key),
-      this.renderEdges.map((e) => ({
-        source: e.source.key,
-        target: e.target.key,
-        direction: e.direction,
-      })),
-      kind,
-    );
-    const cardUpdates: MapCard[] = [];
-    for (const n of this.nodes) {
-      const pt = coords.get(n.key);
-      if (!pt) continue;
-      n.x = pt.x;
-      n.y = pt.y;
-      n.vx = 0;
-      n.vy = 0;
-      n.pinned = true;
-      if (n.kind === "page") {
-        this.placements.set(n.id, {
-          scopeId: this.scopeId,
-          nodeId: n.id,
-          x: n.x,
-          y: n.y,
-          pinned: true,
-        });
-        this.dirtyPlacementIds.add(n.id);
-      } else {
-        const card = this.cards.find((c) => c.id === n.id);
-        if (card) {
-          card.x = n.x;
-          card.y = n.y;
-          cardUpdates.push(card);
+    const keys = this.nodes.map((n) => n.key);
+    const edges = this.renderEdges.map((e) => ({
+      source: e.source.key,
+      target: e.target.key,
+      direction: e.direction,
+      isExplicit: Boolean(e.relation),
+    }));
+    const applyPositions = (coords: Map<string, { x: number; y: number }>) => {
+      const cardUpdates: MapCard[] = [];
+      for (const n of this.nodes) {
+        const pt = coords.get(n.key);
+        if (!pt) continue;
+        n.x = pt.x;
+        n.y = pt.y;
+        n.vx = 0;
+        n.vy = 0;
+        n.pinned = true;
+        if (n.kind === "page") {
+          this.placements.set(n.id, {
+            scopeId: this.scopeId,
+            nodeId: n.id,
+            x: n.x,
+            y: n.y,
+            pinned: true,
+          });
+          this.dirtyPlacementIds.add(n.id);
+        } else {
+          const card = this.cards.find((c) => c.id === n.id);
+          if (card) {
+            card.x = n.x;
+            card.y = n.y;
+            cardUpdates.push(card);
+          }
         }
       }
-    }
-    this.scheduleSavePlacements();
-    for (const c of cardUpdates) {
-      void api.updateMapCard(c);
-    }
-    this.fitView(true);
-    this.host.toast(
-      kind === "lr"
-        ? "Disusun mengikuti alur kiri → kanan"
-        : kind === "tb"
-          ? "Disusun mengikuti alur atas → bawah"
-          : "Disusun dalam grid rapi",
-    );
+      this.scheduleSavePlacements();
+      for (const c of cardUpdates) {
+        void api.updateMapCard(c);
+      }
+      this.fitView(true);
+      this.host.toast(
+        kind === "lr"
+          ? "Disusun mengikuti alur kiri → kanan"
+          : kind === "tb"
+            ? "Disusun mengikuti alur atas → bawah"
+            : "Disusun dalam grid rapi",
+      );
+    };
+
+    void api
+      .computeGraphFlowLayout(keys, edges, kind)
+      .then((res) => {
+        if (!res || !Array.isArray(res.positions)) {
+          applyPositions(computeFlowLayout(keys, edges, kind));
+          return;
+        }
+        const map = new Map(res.positions.map((p) => [p.key, { x: p.x, y: p.y }]));
+        applyPositions(map);
+      })
+      .catch(() => {
+        applyPositions(computeFlowLayout(keys, edges, kind));
+      });
   }
 
   private unpinAll(): void {
@@ -1193,7 +1207,35 @@ export class RelationMapView {
     if (this.config.mode !== "graph") {
       void this.switchMode("graph");
     } else {
-      this.wakePhysics(0.95);
+      // Offload initial 140-step force stabilization to Rust engine, then settle smoothly
+      const inputs = this.nodes.map((n) => ({ key: n.key, x: n.x, y: n.y, pinned: false }));
+      const edges = this.renderEdges.map((e) => ({
+        source: e.source.key,
+        target: e.target.key,
+        direction: e.direction,
+        isExplicit: Boolean(e.relation),
+      }));
+      void api
+        .computeGraphForceLayout(inputs, edges, 140)
+        .then((res) => {
+          if (res && Array.isArray(res.positions)) {
+            const byKey = new Map(res.positions.map((p) => [p.key, p]));
+            for (const n of this.nodes) {
+              const p = byKey.get(n.key);
+              if (p) {
+                n.x = p.x;
+                n.y = p.y;
+                n.vx = 0;
+                n.vy = 0;
+              }
+            }
+            this.scheduleSavePlacements();
+            this.fitView(true);
+          } else {
+            this.wakePhysics(0.95);
+          }
+        })
+        .catch(() => this.wakePhysics(0.95));
     }
     this.renderInspector();
     this.host.toast("Kunci posisi dilepas — menata jaring otomatis");

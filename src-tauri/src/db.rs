@@ -464,6 +464,11 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         conn.execute_batch(SCHEMA_V6)?;
         conn.pragma_update(None, "user_version", 6)?;
     }
+    if version < 7 {
+        conn.execute_batch(crate::search::SCHEMA_FTS5)?;
+        crate::search::rebuild_fts_index(conn)?;
+        conn.pragma_update(None, "user_version", 7)?;
+    }
     Ok(())
 }
 
@@ -1038,27 +1043,6 @@ fn siblings_of(conn: &Connection, parent: Option<&str>, exclude: &str) -> rusqli
     Ok(rows)
 }
 
-fn make_snippet(text: &str, query_lower: &str, radius: usize) -> String {
-    let lower = text.to_lowercase();
-    let Some(byte_idx) = lower.find(query_lower) else {
-        return String::new();
-    };
-    let char_idx = lower[..byte_idx].chars().count();
-    let chars: Vec<char> = text.chars().collect();
-    let qlen = query_lower.chars().count();
-    let start = char_idx.saturating_sub(radius);
-    let end = (char_idx + qlen + radius).min(chars.len());
-    let mut out = String::new();
-    if start > 0 {
-        out.push('…');
-    }
-    out.extend(&chars[start..end]);
-    if end < chars.len() {
-        out.push('…');
-    }
-    out
-}
-
 fn visible_pages(conn: &Connection) -> rusqlite::Result<Vec<PageMeta>> {
     let pages = list_pages(conn)?;
     let by_id: HashMap<String, usize> = pages
@@ -1095,43 +1079,8 @@ fn visible_pages(conn: &Connection) -> rusqlite::Result<Vec<PageMeta>> {
 
 /// Searches visible (not trashed) pages by title and block text. One hit per page.
 pub fn search_pages(conn: &Connection, query: &str) -> rusqlite::Result<Vec<SearchHit>> {
-    let q = query.trim().to_lowercase();
-    if q.is_empty() {
-        return Ok(Vec::new());
-    }
-    let pages = visible_pages(conn)?;
-    let mut title_hits = Vec::new();
-    let mut body_hits = Vec::new();
-    for page in pages {
-        if page.title.to_lowercase().contains(&q) {
-            title_hits.push(SearchHit {
-                page,
-                snippet: String::new(),
-                in_title: true,
-            });
-            continue;
-        }
-        let mut stmt = conn.prepare(
-            "SELECT plain FROM blocks WHERE page_id = ?1 AND plain != '' ORDER BY position, rowid",
-        )?;
-        let plains: Vec<String> = stmt
-            .query_map([&page.id], |r| r.get(0))?
-            .filter_map(Result::ok)
-            .collect();
-        for plain in plains {
-            if plain.to_lowercase().contains(&q) {
-                body_hits.push(SearchHit {
-                    snippet: make_snippet(&plain, &q, 48),
-                    page,
-                    in_title: false,
-                });
-                break;
-            }
-        }
-    }
-    title_hits.extend(body_hits);
-    title_hits.truncate(60);
-    Ok(title_hits)
+    let visible = visible_pages(conn)?;
+    crate::search::search_workspace(conn, visible, query, 60)
 }
 
 // ------------------------------------------------------------------ versions
@@ -2821,7 +2770,7 @@ mod tests {
         // user_version stays 0, as with databases created before migrations existed
         init(&conn).unwrap();
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version, 6);
+        assert_eq!(version, 7);
         let page = get_page(&conn, "p1").unwrap().unwrap();
         assert_eq!(page.meta.title, "Lama");
         assert_eq!(page.meta.cover, "");
@@ -2999,7 +2948,7 @@ mod tests {
         .unwrap();
         init(&conn).unwrap();
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version, 6);
+        assert_eq!(version, 7);
         let page = get_page(&conn, "p1").unwrap().unwrap();
         assert_eq!(page.meta.title, "V2");
         assert_eq!(page.meta.kind, "doc");

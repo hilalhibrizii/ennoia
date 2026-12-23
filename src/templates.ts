@@ -1,4 +1,5 @@
 import type { Block, BlockType } from "./api.ts";
+import { PITCHING_COURSE } from "./course.ts";
 import { newBlock } from "./lib.ts";
 
 export interface DbTemplateRow {
@@ -11,6 +12,15 @@ export interface DbTemplateRow {
   custom?: Record<string, string>;
 }
 
+export interface TemplateChild {
+  title: string;
+  icon: string;
+  kind: "doc" | "db";
+  columns?: string[];
+  rows?: DbTemplateRow[];
+  build: () => Block[];
+}
+
 export interface PageTemplate {
   id: string;
   label: string;
@@ -21,6 +31,8 @@ export interface PageTemplate {
   kind?: "doc" | "db";
   columns?: string[];
   rows?: DbTemplateRow[];
+  /** Optional sub-pages created under the root page (multi-page course templates). */
+  children?: TemplateChild[];
   build: () => Block[];
 }
 
@@ -160,6 +172,16 @@ export const TEMPLATES: PageTemplate[] = [
       b("paragraph", "Jawaban: "),
       callout("✨", "Klik ✨ Tanya Ennoia lalu pilih Ringkas, Kuis, atau Flashcard untuk belajar dari halaman ini."),
     ],
+  },
+  {
+    id: "english-pitching",
+    label: "English for Client Pitching",
+    hint: "Kursus 8 minggu: 30 kalimat emas, discovery, demo, negosiasi, roadmap & roleplay AI",
+    icon: PITCHING_COURSE.rootIcon,
+    title: PITCHING_COURSE.rootTitle,
+    category: "dokumen",
+    children: PITCHING_COURSE.children,
+    build: PITCHING_COURSE.root,
   },
   {
     id: "wiki-spec",

@@ -352,7 +352,64 @@ export const api = {
   exportSyncBundle: () => invoke<SyncBundle>("export_sync_bundle"),
   importSyncBundle: (bundle: SyncBundle, forceOverwrite = false) =>
     invoke<SyncImportStats>("import_sync_bundle", { bundle, forceOverwrite }),
+  parseMarkdownBlocks: (markdown: string) => invoke<Block[]>("parse_markdown_blocks", { markdown }),
+  renderPageMarkdown: (pageId: string) => invoke<string | null>("render_page_markdown", { pageId }),
+  renderPageStandaloneHtml: (pageId: string) =>
+    invoke<string | null>("render_page_standalone_html", { pageId }),
+  exportWorkspaceVault: (destDir: string) =>
+    invoke<VaultExportStats>("export_workspace_vault", { destDir }),
+  computeGraphForceLayout: (
+    nodes: LayoutNodeInput[],
+    edges: LayoutEdgeInput[],
+    iterations = 140,
+  ) => invoke<GraphLayoutResult>("compute_graph_force_layout", { nodes, edges, iterations }),
+  computeGraphFlowLayout: (keys: string[], edges: LayoutEdgeInput[], kind: string) =>
+    invoke<GraphLayoutResult>("compute_graph_flow_layout", { keys, edges, kind }),
+  encryptE2eePayload: (plaintext: string, passphrase: string) =>
+    invoke<string>("encrypt_e2ee_payload", { plaintext, passphrase }),
+  decryptE2eePayload: (token: string, passphrase: string) =>
+    invoke<string>("decrypt_e2ee_payload", { token, passphrase }),
+  exportEncryptedBackup: (destPath: string, passphrase: string) =>
+    invoke<void>("export_encrypted_backup", { destPath, passphrase }),
+  importEncryptedBackup: (srcPath: string, passphrase: string) =>
+    invoke<SyncImportStats>("import_encrypted_backup", { srcPath, passphrase }),
 };
+
+export interface VaultExportStats {
+  filesWritten: number;
+  pagesExported: number;
+  databasesExported: number;
+  mapsExported: number;
+  rootDir: string;
+}
+
+export interface LayoutNodeInput {
+  key: string;
+  x: number;
+  y: number;
+  pinned?: boolean;
+}
+
+export interface LayoutEdgeInput {
+  source: string;
+  target: string;
+  direction?: string;
+  isExplicit?: boolean;
+}
+
+export interface NodePosition {
+  key: string;
+  x: number;
+  y: number;
+  degree: number;
+  component: number;
+}
+
+export interface GraphLayoutResult {
+  positions: NodePosition[];
+  componentCount: number;
+  hubKey: string | null;
+}
 
 export interface SyncSection {
   id: string;

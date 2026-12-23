@@ -1,4 +1,8 @@
+mod crypto;
 mod db;
+mod graph_engine;
+mod markdown_engine;
+mod search;
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use db::{
@@ -743,6 +747,92 @@ fn import_sync_bundle(
     db::import_sync_bundle(&mut conn, bundle, force_overwrite.unwrap_or(false)).map_err(db_err)
 }
 
+// ------------------------------------------------------------------ Rust Native Compute Engines (Markdown, Graph, Crypto)
+
+#[tauri::command]
+fn parse_markdown_blocks(markdown: String) -> Vec<Block> {
+    markdown_engine::parse_markdown_to_blocks(&markdown)
+}
+
+#[tauri::command]
+fn render_page_markdown(state: State<'_, AppState>, page_id: String) -> CmdResult<Option<String>> {
+    let conn = lock(&state)?;
+    markdown_engine::render_page_markdown(&conn, &page_id).map_err(db_err)
+}
+
+#[tauri::command]
+fn render_page_standalone_html(
+    state: State<'_, AppState>,
+    page_id: String,
+) -> CmdResult<Option<String>> {
+    let conn = lock(&state)?;
+    markdown_engine::render_page_standalone_html(&conn, &page_id).map_err(db_err)
+}
+
+#[tauri::command]
+fn export_workspace_vault(
+    state: State<'_, AppState>,
+    dest_dir: String,
+) -> CmdResult<markdown_engine::VaultExportStats> {
+    let conn = lock(&state)?;
+    markdown_engine::export_workspace_vault(&conn, Path::new(&dest_dir))
+}
+
+#[tauri::command]
+fn compute_graph_force_layout(
+    nodes: Vec<graph_engine::LayoutNodeInput>,
+    edges: Vec<graph_engine::LayoutEdgeInput>,
+    iterations: Option<usize>,
+) -> graph_engine::GraphLayoutResult {
+    graph_engine::compute_force_layout(&nodes, &edges, iterations.unwrap_or(140))
+}
+
+#[tauri::command]
+fn compute_graph_flow_layout(
+    keys: Vec<String>,
+    edges: Vec<graph_engine::LayoutEdgeInput>,
+    kind: String,
+) -> graph_engine::GraphLayoutResult {
+    graph_engine::compute_flow_layout(&keys, &edges, &kind)
+}
+
+#[tauri::command]
+fn encrypt_e2ee_payload(plaintext: String, passphrase: String) -> CmdResult<String> {
+    crypto::seal_compact(&plaintext, &passphrase)
+}
+
+#[tauri::command]
+fn decrypt_e2ee_payload(token: String, passphrase: String) -> CmdResult<String> {
+    crypto::open_compact(&token, &passphrase)
+}
+
+#[tauri::command]
+fn export_encrypted_backup(
+    state: State<'_, AppState>,
+    dest_path: String,
+    passphrase: String,
+) -> CmdResult<()> {
+    let conn = lock(&state)?;
+    let bundle = db::export_sync_bundle(&conn).map_err(db_err)?;
+    let json = serde_json::to_string(&bundle).map_err(|e| e.to_string())?;
+    let sealed = crypto::seal_compact(&json, &passphrase)?;
+    write_text_file(dest_path, sealed)
+}
+
+#[tauri::command]
+fn import_encrypted_backup(
+    state: State<'_, AppState>,
+    src_path: String,
+    passphrase: String,
+) -> CmdResult<db::SyncImportStats> {
+    let token = std::fs::read_to_string(&src_path).map_err(|e| e.to_string())?;
+    let json = crypto::open_compact(&token, &passphrase)?;
+    let bundle: db::SyncBundle =
+        serde_json::from_str(&json).map_err(|_| "isi cadangan terenkripsi tidak valid".to_string())?;
+    let mut conn = lock(&state)?;
+    db::import_sync_bundle(&mut conn, bundle, true).map_err(db_err)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -814,7 +904,17 @@ pub fn run() {
             backup_database,
             restore_database,
             export_sync_bundle,
-            import_sync_bundle
+            import_sync_bundle,
+            parse_markdown_blocks,
+            render_page_markdown,
+            render_page_standalone_html,
+            export_workspace_vault,
+            compute_graph_force_layout,
+            compute_graph_flow_layout,
+            encrypt_e2ee_payload,
+            decrypt_e2ee_payload,
+            export_encrypted_backup,
+            import_encrypted_backup
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Ennoia");

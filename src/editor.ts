@@ -83,6 +83,8 @@ export interface EditorHost {
   copyText(text: string): Promise<boolean> | boolean;
   /** Optional hook to render a child database (`kind === "db"`) live inline inside a page. */
   renderInlineDb?(dbPage: PageMeta, container: HTMLElement): void;
+  /** Optional hook to read selected text aloud (Voice English). */
+  onSpeak?(text: string): void;
 }
 
 type CaretPlace = "start" | "end";
@@ -432,6 +434,7 @@ export class Editor {
       <button type="button" class="fb-btn" data-fmt="hiliteColor" title="Sorot kuning">🖍</button>
       <input type="color" class="fb-color" data-fmt="foreColor" value="#e11d48" title="Warna teks" aria-label="Warna teks" />
       <button type="button" class="fb-btn" data-fmt="link" title="Tautan (Ctrl+K)">🔗</button>
+      <button type="button" class="fb-btn" data-fmt="speak" title="Bacakan teks terpilih (Voice English)">🔊</button>
       <div class="fb-link" hidden>
         <input type="text" class="fb-link-input" placeholder="Tempel tautan, lalu Enter" spellcheck="false" />
       </div>`;
@@ -3071,6 +3074,11 @@ export class Editor {
         this.barEl.hidden = true;
         this.triggerInlineMathShortcut(this.activeTextEl);
       }
+      return;
+    }
+    if (cmd === "speak") {
+      const selected = window.getSelection()?.toString().trim() ?? "";
+      if (selected) this.host.onSpeak?.(selected);
       return;
     }
     const sel = window.getSelection();

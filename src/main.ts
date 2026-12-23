@@ -59,10 +59,13 @@ import {
   pageToStandaloneHtml,
   type MapMarkdownNode,
 } from "./markdown.ts";
-import { TEMPLATES } from "./templates.ts";
+import { TEMPLATES, type DbTemplateRow } from "./templates.ts";
+import { VoicePanel } from "./voice.ts";
 import {
   getAuthSession,
+  getE2eePassphrase,
   isCloudConfigured,
+  setE2eePassphrase,
   signInEmail,
   signOutAccount,
   signUpEmail,
@@ -155,6 +158,10 @@ app.innerHTML = `
       <button id="side-ai-btn" type="button" class="tree-row side-nav-btn" title="Buka obrolan Ennoia AI">
         <span class="nav-svg">${ICONS.chat}</span>
         <span class="tree-title">Tanya AI</span>
+      </button>
+      <button id="side-voice-btn" type="button" class="tree-row side-nav-btn" title="Voice English — dengarkan halaman & latihan bicara pitching" aria-expanded="false">
+        <span class="nav-svg" aria-hidden="true">🎧</span>
+        <span class="tree-title">Voice English</span>
       </button>
       <button id="library-btn" type="button" class="tree-row side-nav-btn" title="Buka Library — Terbaru, Favorit, Database, & Semua halaman">
         <span class="nav-svg">${ICONS.library}</span>
@@ -660,6 +667,7 @@ const breadcrumbs = $("#breadcrumbs");
 const saveStatusEl = $("#save-status");
 const wordCountEl = $("#word-count");
 const aiToggle = $<HTMLButtonElement>("#ai-toggle");
+const sideVoiceBtn = $<HTMLButtonElement>("#side-voice-btn");
 const favToggle = $<HTMLButtonElement>("#fav-toggle");
 const trashPageBtn = $<HTMLButtonElement>("#trash-page");
 const pageScroll = $("#page-scroll");
@@ -3074,6 +3082,7 @@ const editor = new Editor(blocksEl, {
     api.openAttachment(stored).catch((e) => toast(typeof e === "string" && e ? e : "Tidak dapat membuka lampiran"));
   },
   copyText,
+  onSpeak: (text) => voice.openAndSpeak(text),
   renderInlineDb: (dbPage, box) => renderInlineDatabase(dbPage, box),
 });
 wireInlineDbEvents(blocksEl);
@@ -3169,6 +3178,7 @@ const peekEditor = new Editor(peekBlocksEl, {
     api.openAttachment(stored).catch((e) => toast(typeof e === "string" && e ? e : "Tidak dapat membuka lampiran"));
   },
   copyText,
+  onSpeak: (text) => voice.openAndSpeak(text),
   renderInlineDb: (dbPage, box) => renderInlineDatabase(dbPage, box),
 });
 wireInlineDbEvents(peekBlocksEl);
@@ -4279,13 +4289,15 @@ async function exportCurrentHtml(): Promise<void> {
       filters: [{ name: "Halaman Web HTML", extensions: ["html"] }],
     });
     if (!dest) return;
-    const html = pageToStandaloneHtml(
-      current.title,
-      current.icon,
-      current.kind === "db" ? [] : editor.blocks,
-      pages,
-      current.kind === "db" ? visibleRows(current.id).map(dbRowData) : undefined,
-    );
+    const html =
+      (await api.renderPageStandaloneHtml(current.id).catch(() => null)) ??
+      pageToStandaloneHtml(
+        current.title,
+        current.icon,
+        current.kind === "db" ? [] : editor.blocks,
+        pages,
+        current.kind === "db" ? visibleRows(current.id).map(dbRowData) : undefined,
+      );
     await api.writeTextFile(dest, html);
     toast("Halaman Web (.html) berhasil disimpan");
   } catch {
@@ -4545,7 +4557,7 @@ function renderTplGallery(): void {
       (t) => `<button type="button" class="tpl-item" data-tpl-pick="${t.id}">
         <div class="tpl-item-top">
           <span class="tpl-item-ico">${t.icon}</span>
-          <span class="tpl-item-badge">${t.kind === "db" ? "Database" : "Dokumen"}</span>
+          <span class="tpl-item-badge">${t.children ? "Kursus" : t.kind === "db" ? "Database" : "Dokumen"}</span>
         </div>
         <div class="tpl-item-name">${escapeHtml(t.label)}</div>
         <div class="tpl-item-hint">${escapeHtml(t.hint)}</div>
@@ -4879,6 +4891,17 @@ const chat = new ChatPanel(
     },
   },
   aiToggle,
+);
+
+const voice = new VoicePanel(
+  {
+    getPage: () => {
+      if (!current) return null;
+      return { title: current.title, blocks: current.kind === "doc" ? editor.blocks : [] };
+    },
+    toast,
+  },
+  sideVoiceBtn,
 );
 
 // ------------------------------------------------------------------ sidebar
@@ -6006,6 +6029,7 @@ function showPage(page: Page, focusTitle: boolean, push = true): void {
   if (relPanelOpen) void renderRelPanel();
   void refreshRelBadge();
   chat.refreshContext();
+  voice?.refreshPage();
   renderSidebar();
   if (isMobileViewport() && !mSuppressReaderSwitch) setMobileView("reader");
   if (push) pushHistory(page.id);
@@ -6844,6 +6868,7 @@ function renderAppMenu(): void {
         `<button type="button" class="menu-item app-tpl" data-template="${t.id}"><span class="app-tpl-icon">${t.icon}</span><span class="app-tpl-text"><span class="app-tpl-label">${escapeHtml(t.label)}</span><span class="app-tpl-hint">${escapeHtml(t.hint)}</span></span></button>`,
     ).join("")}
     <button type="button" class="menu-item" data-app="cloud-account">☁️ Akun & Sinkronisasi Cloud…</button>
+    <button type="button" class="menu-item" data-app="voice">🎧 Voice English — latihan suara…</button>
     <button type="button" class="menu-item" data-app="open-tpl-gallery">📋 Galeri Templat Notion…</button>
     <div class="menu-sep"></div>
     <button type="button" class="menu-item" data-app="new-db">🗂️ Halaman database baru</button>
@@ -6855,6 +6880,8 @@ function renderAppMenu(): void {
     <div class="menu-sep"></div>
     <button type="button" class="menu-item" data-app="backup-db">💾 Cadangkan basis data</button>
     <button type="button" class="menu-item" data-app="restore-db">♻ Pulihkan basis data</button>
+    <button type="button" class="menu-item" data-app="backup-e2ee">🔐 Ekspor cadangan terenkripsi (AES-256)…</button>
+    <button type="button" class="menu-item" data-app="restore-e2ee">🔓 Pulihkan cadangan terenkripsi…</button>
     <div class="menu-sep"></div>
     <button type="button" class="menu-item" data-app="shortcuts">⌨️ Pintasan papan tik (Ctrl+/)</button>
     <div class="menu-sep"></div>
@@ -6957,6 +6984,7 @@ appMenu.addEventListener("click", (e) => {
   if (templateId) void createFromTemplate(templateId);
   else if (appAction) {
     if (appAction === "cloud-account") openAuthModal();
+    else if (appAction === "voice") voice?.toggle();
     else if (appAction === "open-tpl-gallery") openTplModal();
     else if (appAction === "new-db") void createDatabasePage();
     else if (appAction === "new-map") void createMapPage(null);
@@ -6966,9 +6994,46 @@ appMenu.addEventListener("click", (e) => {
     else if (appAction === "import-md") void importMarkdown();
     else if (appAction === "backup-db") void backupDb();
     else if (appAction === "restore-db") void restoreDb();
+    else if (appAction === "backup-e2ee") void backupEncryptedE2ee();
+    else if (appAction === "restore-e2ee") void restoreEncryptedE2ee();
     else if (appAction === "shortcuts") toggleShortcutsModal(true);
   }
 });
+
+async function fillTemplateDb(
+  dbId: string,
+  columns: string[] | undefined,
+  rows: DbTemplateRow[] | undefined,
+): Promise<void> {
+  if (columns && columns.length > 0) await api.setDbColumns(dbId, columns);
+  if (!rows) return;
+  const nowDay = new Date();
+  for (const r of rows) {
+    const row = await api.createRow(dbId);
+    if (!row) continue;
+    await api.renamePage(row.id, r.title);
+    if (r.icon) await api.setPageIcon(row.id, r.icon);
+    let dueDate = "";
+    if (typeof r.dueDateOffsetDays === "number") {
+      const d = new Date(nowDay.getTime() + r.dueDateOffsetDays * 86_400_000);
+      dueDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    await api.setRowProps(row.id, r.status ?? "belum", r.priority ?? "sedang", r.note ?? "", dueDate, r.custom ?? {});
+  }
+}
+
+async function createDocFromTemplate(
+  parentId: string | null,
+  title: string,
+  icon: string,
+  build: () => Block[],
+): Promise<Page> {
+  const created = await api.createPage(parentId);
+  await api.saveBlocks(created.id, normalizeBlocks(build()));
+  if (title) await api.renamePage(created.id, title);
+  if (icon) await api.setPageIcon(created.id, icon);
+  return created;
+}
 
 async function createFromTemplate(templateId: string): Promise<void> {
   const tpl = TEMPLATES.find((t) => t.id === templateId);
@@ -6979,31 +7044,7 @@ async function createFromTemplate(templateId: string): Promise<void> {
       const dbPage = await api.createDatabasePage();
       if (tpl.title) await api.renamePage(dbPage.id, tpl.title);
       await api.setPageIcon(dbPage.id, tpl.icon);
-      if (tpl.columns && tpl.columns.length > 0) {
-        await api.setDbColumns(dbPage.id, tpl.columns);
-      }
-      if (tpl.rows) {
-        const nowDay = new Date();
-        for (const r of tpl.rows) {
-          const row = await api.createRow(dbPage.id);
-          if (!row) continue;
-          await api.renamePage(row.id, r.title);
-          if (r.icon) await api.setPageIcon(row.id, r.icon);
-          let dueDate = "";
-          if (typeof r.dueDateOffsetDays === "number") {
-            const d = new Date(nowDay.getTime() + r.dueDateOffsetDays * 86_400_000);
-            dueDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-          }
-          await api.setRowProps(
-            row.id,
-            r.status ?? "belum",
-            r.priority ?? "sedang",
-            r.note ?? "",
-            dueDate,
-            r.custom ?? {},
-          );
-        }
-      }
+      await fillTemplateDb(dbPage.id, tpl.columns, tpl.rows);
       pages = await api.listPages();
       const fresh = await api.getPage(dbPage.id);
       if (fresh) {
@@ -7014,16 +7055,31 @@ async function createFromTemplate(templateId: string): Promise<void> {
       }
       return;
     }
-    const created = await api.createPage(null);
-    const blocks = normalizeBlocks(tpl.build());
-    await api.saveBlocks(created.id, blocks);
-    if (tpl.title) await api.renamePage(created.id, tpl.title);
-    await api.setPageIcon(created.id, tpl.icon);
+    const root = await createDocFromTemplate(null, tpl.title, tpl.icon, tpl.build);
+    if (tpl.children) {
+      for (const child of tpl.children) {
+        if (child.kind === "db") {
+          const dbPage = await api.createDatabasePage();
+          if (child.title) await api.renamePage(dbPage.id, child.title);
+          await api.setPageIcon(dbPage.id, child.icon);
+          await fillTemplateDb(dbPage.id, child.columns, child.rows);
+          await api.movePage(dbPage.id, root.id, 1_000);
+        } else {
+          await createDocFromTemplate(root.id, child.title, child.icon, child.build);
+        }
+      }
+      expanded.add(root.id);
+      persistExpanded();
+    }
     pages = await api.listPages();
-    const fresh = await api.getPage(created.id);
+    const fresh = await api.getPage(root.id);
     if (fresh) {
       showPage(fresh, false);
-      toast(`Halaman "${tpl.label}" dibuat`);
+      toast(
+        tpl.children
+          ? `Kursus "${tpl.label}" dibuat (${tpl.children.length} halaman)`
+          : `Halaman "${tpl.label}" dibuat`,
+      );
     } else {
       renderSidebar();
     }
@@ -7041,7 +7097,8 @@ async function importMarkdown(): Promise<void> {
     });
     if (!picked || Array.isArray(picked)) return;
     const content = await api.readTextFile(picked);
-    const blocks = normalizeBlocks(markdownToBlocks(content));
+    const parsed = await api.parseMarkdownBlocks(content).catch(() => markdownToBlocks(content));
+    const blocks = normalizeBlocks(parsed && parsed.length > 0 ? parsed : markdownToBlocks(content));
     const title = basename(picked).replace(/\.[^.]+$/, "").trim() || "Impor Markdown";
     await flushSave();
     const created = await api.createPage(null);
@@ -7069,6 +7126,7 @@ async function exportCurrentMarkdown(): Promise<void> {
   }
   try {
     await flushSave();
+    if (page.kind === "map") await pageMapView?.flushPlacements();
     const title = page.title.trim() || "Tanpa judul";
     const dest = await saveDialog({
       title: "Ekspor ke Markdown",
@@ -7076,15 +7134,16 @@ async function exportCurrentMarkdown(): Promise<void> {
       filters: [{ name: "Markdown", extensions: ["md"] }],
     });
     if (!dest) return;
-    let mdContent: string;
-    if (page.kind === "db") {
-      mdContent = databaseToMarkdown(page.title, visibleRows(page.id).map(dbRowData));
-    } else if (page.kind === "map") {
-      await pageMapView?.flushPlacements();
-      const mapData = await buildMapMarkdownData(page.id);
-      mdContent = mapToMarkdown(page.title, mapData.nodes, mapData.relations, mapData.relationTypes);
-    } else {
-      mdContent = blocksToMarkdown(page.title, editor.blocks, pages);
+    let mdContent = await api.renderPageMarkdown(page.id).catch(() => null);
+    if (!mdContent) {
+      if (page.kind === "db") {
+        mdContent = databaseToMarkdown(page.title, visibleRows(page.id).map(dbRowData));
+      } else if (page.kind === "map") {
+        const mapData = await buildMapMarkdownData(page.id);
+        mdContent = mapToMarkdown(page.title, mapData.nodes, mapData.relations, mapData.relationTypes);
+      } else {
+        mdContent = blocksToMarkdown(page.title, editor.blocks, pages);
+      }
     }
     await api.writeTextFile(dest, mdContent);
     toast("Halaman diekspor ke Markdown");
@@ -7095,39 +7154,54 @@ async function exportCurrentMarkdown(): Promise<void> {
 
 async function exportAllMarkdown(): Promise<void> {
   try {
-    const dir = await openDialog({ directory: true, multiple: false, title: "Pilih folder ekspor" });
+    const dir = await openDialog({ directory: true, multiple: false, title: "Pilih folder Vault ekspor" });
     if (!dir || Array.isArray(dir)) return;
     await flushSave();
-    const visible = sortPages(pages.filter((p) => isPageVisible(pages, p)));
-    const sep = dir.includes("\\") ? "\\" : "/";
-    const used = new Set<string>();
-    let count = 0;
-    for (const meta of visible) {
-      const base = safeFileName(meta.title.trim() || "Tanpa judul");
-      let file = `${base}.md`;
-      let n = 2;
-      while (used.has(file.toLowerCase())) file = `${base} (${n++}).md`;
-      used.add(file.toLowerCase());
-      let content: string;
-      if (meta.kind === "db") {
-        content = databaseToMarkdown(meta.title, visibleRows(meta.id).map(dbRowData));
-      } else if (meta.kind === "map") {
-        const mapData = await buildMapMarkdownData(meta.id);
-        content = mapToMarkdown(meta.title, mapData.nodes, mapData.relations, mapData.relationTypes);
-      } else {
-        const full =
-          current?.id === meta.id
-            ? { ...meta, blocks: editor.blocks }
-            : await api.getPage(meta.id);
-        if (!full) continue;
-        content = blocksToMarkdown(full.title, full.blocks, pages);
-      }
-      await api.writeTextFile(`${dir}${sep}${file}`, content);
-      count++;
-    }
-    toast(`${count} halaman diekspor ke folder`);
+    const stats = await api.exportWorkspaceVault(dir);
+    toast(`${stats.filesWritten} berkas Markdown diekspor ke Vault`);
   } catch (e) {
     toast(typeof e === "string" && e ? e : "Gagal mengekspor semua halaman");
+  }
+}
+
+async function backupEncryptedE2ee(): Promise<void> {
+  const pass = window.prompt("Masukkan kata sandi enkripsi (AES-256-GCM) untuk cadangan ini:");
+  if (!pass) return;
+  if (pass.length < 6) {
+    toast("Kata sandi minimal 6 karakter");
+    return;
+  }
+  try {
+    const dest = await saveDialog({
+      title: "Simpan Cadangan Terenkripsi (AES-256-GCM)",
+      defaultPath: "ennoia-backup.ennoia-enc",
+      filters: [{ name: "Cadangan Terenkripsi Ennoia", extensions: ["ennoia-enc"] }],
+    });
+    if (!dest) return;
+    await flushSave();
+    await api.exportEncryptedBackup(dest, pass);
+    toast("Cadangan terenkripsi (AES-256-GCM) tersimpan");
+  } catch (e) {
+    toast(typeof e === "string" && e ? e : "Gagal mengenkripsi cadangan");
+  }
+}
+
+async function restoreEncryptedE2ee(): Promise<void> {
+  try {
+    const picked = await openDialog({
+      multiple: false,
+      title: "Pilih Cadangan Terenkripsi Ennoia",
+      filters: [{ name: "Cadangan Terenkripsi Ennoia", extensions: ["ennoia-enc"] }],
+    });
+    if (!picked || Array.isArray(picked)) return;
+    const pass = window.prompt("Masukkan kata sandi dekripsi untuk cadangan ini:");
+    if (!pass) return;
+    await flushSave();
+    const stats = await api.importEncryptedBackup(picked, pass);
+    await refreshUiAfterPull();
+    toast(`Dipulihkan ${stats.pagesMerged} halaman & ${stats.blocksMerged} blok`);
+  } catch (e) {
+    toast(typeof e === "string" && e ? e : "Kata sandi salah atau berkas rusak");
   }
 }
 
@@ -8750,6 +8824,7 @@ function openMobileWorkspaceSheet(): void {
       <button type="button" class="m-sheet-item" data-msact="new-db"><span class="m-ico-svg">${ICONS.database}</span><span>Buat Database baru</span></button>
       <button type="button" class="m-sheet-item" data-msact="new-map"><span class="m-ico-svg">${ICONS.map}</span><span>Buat Peta Relasi baru</span></button>
       <button type="button" class="m-sheet-item" data-msact="trash-open"><span class="m-ico-svg">${ICONS.trash}</span><span>Buka Sampah</span></button>
+      <button type="button" class="m-sheet-item" data-msact="voice"><span class="m-ico-svg" aria-hidden="true">🎧</span><span>Voice English — latihan suara</span></button>
     </div>`;
   mobileActionSheetEl.hidden = false;
 }
@@ -8878,6 +8953,8 @@ mobileActionSheetEl.addEventListener("click", (e) => {
     void createMapPage(null);
   } else if (act === "trash-open") {
     openMobileTrashSheet();
+  } else if (act === "voice") {
+    voice?.toggle();
   } else if (act === "sec-new-page" && targetId) {
     void (async () => {
       const page = await createPage(null);
@@ -9034,6 +9111,7 @@ function renderAuthModal(): void {
           <button type="button" class="rmap-btn" data-cloud-act="sync-push"${cloudSyncing ? " disabled" : ""} title="Kirim semua halaman, modul & graph di perangkat ini ke Cloud">⬆ Unggah semua ke Cloud</button>
           <button type="button" class="rmap-btn" data-cloud-act="sync-pull"${cloudSyncing ? " disabled" : ""} title="Ambil semua halaman & modul terbaru dari Cloud ke perangkat ini">⬇ Ambil dari Cloud</button>
         </div>
+        <button type="button" class="rmap-btn" data-cloud-act="e2ee-key"${cloudSyncing ? " disabled" : ""}>🔐 Enkripsi End-to-End Rust (AES-256-GCM): <b>${getE2eePassphrase() ? "Aktif" : "Nonaktif"}</b></button>
       </div>
       <div class="auth-tip">Masuk dengan akun <b>${escapeHtml(email)}</b> yang sama di Laptop (<code>.exe</code>) dan HP Android (<code>.apk</code>) — semua catatan, database, komentar, dan Graph akan otomatis sinkron.</div>
       <div class="auth-foot">
@@ -9196,7 +9274,20 @@ authBodyEl.addEventListener("click", (e) => {
   if (act === "sync-both") void runCloudSync("both");
   else if (act === "sync-push") void runCloudSync("push");
   else if (act === "sync-pull") void runCloudSync("pull");
-  else if (act === "signout") {
+  else if (act === "e2ee-key") {
+    const cur = getE2eePassphrase();
+    const next = window.prompt(
+      cur
+        ? "Kunci E2EE AES-256-GCM sedang AKTIF. Masukkan kunci baru (atau kosongkan untuk menonaktifkan E2EE):"
+        : "Masukkan kunci rahasia E2EE (AES-256-GCM di Rust). Gunakan kunci yang SAMA di Laptop & Android (kosongkan untuk batal):",
+      "",
+    );
+    if (next !== null) {
+      setE2eePassphrase(next);
+      renderAuthModal();
+      toast(next.trim() ? "Enkripsi E2EE AES-256-GCM diaktifkan" : "Enkripsi E2EE dinonaktifkan");
+    }
+  } else if (act === "signout") {
     void (async () => {
       await signOutAccount();
       cloudUser = null;

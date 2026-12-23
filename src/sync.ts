@@ -5,6 +5,18 @@ const env = (import.meta as unknown as { env?: Record<string, string | undefined
 export const SUPABASE_URL = (env.VITE_SUPABASE_URL ?? "").trim();
 export const SUPABASE_PUBLISHABLE_KEY = (env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "").trim();
 
+const E2EE_PASSPHRASE_KEY = "ennoia.e2eePassphrase";
+
+export function getE2eePassphrase(): string {
+  return (localStorage.getItem(E2EE_PASSPHRASE_KEY) ?? "").trim();
+}
+
+export function setE2eePassphrase(passphrase: string): void {
+  const clean = passphrase.trim();
+  if (clean) localStorage.setItem(E2EE_PASSPHRASE_KEY, clean);
+  else localStorage.removeItem(E2EE_PASSPHRASE_KEY);
+}
+
 export function isCloudConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
 }
@@ -223,23 +235,33 @@ export async function syncWithCloud(
         }
       }
 
-      const blockRows = blocksToPush.map((b) => ({
-        user_id: userId,
-        id: b.id,
-        page_id: b.pageId,
-        type: b.type,
-        content: b.content,
-        checked: b.checked,
-        depth: b.depth,
-        ref_id: b.refId,
-        position: b.position,
-        lang: b.lang,
-        collapsed: b.collapsed,
-        plain: b.plain,
-        meta: b.meta,
-        updated_at: now,
-        deleted: false,
-      }));
+      const e2eePass = getE2eePassphrase();
+      const blockRows: Record<string, unknown>[] = [];
+      for (const b of blocksToPush) {
+        let contentOut = b.content;
+        let plainOut = b.plain;
+        if (e2eePass && contentOut && !contentOut.startsWith("ennoia-e2ee:v1:")) {
+          contentOut = await api.encryptE2eePayload(contentOut, e2eePass);
+          plainOut = "";
+        }
+        blockRows.push({
+          user_id: userId,
+          id: b.id,
+          page_id: b.pageId,
+          type: b.type,
+          content: contentOut,
+          checked: b.checked,
+          depth: b.depth,
+          ref_id: b.refId,
+          position: b.position,
+          lang: b.lang,
+          collapsed: b.collapsed,
+          plain: plainOut,
+          meta: b.meta,
+          updated_at: now,
+          deleted: false,
+        });
+      }
       await upsertChunks("ennoia_blocks", blockRows, "user_id,id", (done, total) => {
         onProgress?.({ phase: `Mengunggah blok ${done}/${total}…`, percent: 55 + Math.round((done / total) * 22) });
       });
@@ -378,22 +400,37 @@ export async function syncWithCloud(
           createdAt: Number(p.created_at ?? 0),
           updatedAt: Number(p.updated_at ?? 0),
         })),
-      blocks: rBlocks
-        .filter((b) => !b.deleted)
-        .map((b) => ({
-          id: String(b.id),
-          pageId: String(b.page_id),
-          type: String(b.type ?? "paragraph"),
-          content: String(b.content ?? ""),
-          checked: Boolean(b.checked),
-          depth: Number(b.depth ?? 0),
-          refId: b.ref_id ? String(b.ref_id) : null,
-          position: Number(b.position ?? 0),
-          lang: String(b.lang ?? ""),
-          collapsed: Boolean(b.collapsed),
-          plain: String(b.plain ?? ""),
-          meta: String(b.meta ?? ""),
-        })),
+      blocks: await Promise.all(
+        rBlocks
+          .filter((b) => !b.deleted)
+          .map(async (b) => {
+            let content = String(b.content ?? "");
+            let plain = String(b.plain ?? "");
+            const e2eePass = getE2eePassphrase();
+            if (e2eePass && content.startsWith("ennoia-e2ee:v1:")) {
+              try {
+                content = await api.decryptE2eePayload(content, e2eePass);
+                plain = content.replace(/<[^>]+>/g, " ").trim();
+              } catch {
+                /* keep sealed token if passphrase mismatches so data is never corrupted */
+              }
+            }
+            return {
+              id: String(b.id),
+              pageId: String(b.page_id),
+              type: String(b.type ?? "paragraph"),
+              content,
+              checked: Boolean(b.checked),
+              depth: Number(b.depth ?? 0),
+              refId: b.ref_id ? String(b.ref_id) : null,
+              position: Number(b.position ?? 0),
+              lang: String(b.lang ?? ""),
+              collapsed: Boolean(b.collapsed),
+              plain,
+              meta: String(b.meta ?? ""),
+            };
+          }),
+      ),
       comments: rComments
         .filter((c) => !c.deleted)
         .map((c) => ({
