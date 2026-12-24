@@ -9886,7 +9886,7 @@ function renderSettingsModal(): void {
       <div style="display:flex;align-items:center;gap:12px">
         <span class="onb-logo">${ICONS.ennoiaLogo}</span>
         <div>
-          <div style="font-size:16px;font-weight:700">ἔννοια — Ennoia v0.1.0</div>
+          <div style="font-size:16px;font-weight:700">ἔννοια — Ennoia v0.2.0</div>
           <div style="font-size:12.5px;color:var(--faint)">${escapeHtml(t("setAboutSub"))}</div>
         </div>
       </div>

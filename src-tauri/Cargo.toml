@@ -1,6 +1,6 @@
 [package]
 name = "ennoia"
-version = "0.1.0"
+version = "0.2.0"
 description = "Ennoia — ruang kerja dan catatan lokal"
 authors = ["ennoia"]
 edition = "2021"
