@@ -246,8 +246,8 @@ mod tests {
     #[test]
     fn fts_query_builder_handles_unicode_and_punctuation() {
         assert_eq!(
-            build_fts_query("Quantum: Dirac & Bra-Ket!"),
-            Some("\"quantum\"* AND \"dirac\"* AND \"bra\"* AND \"ket\"*".to_string())
+            build_fts_query("Workspace: Notes & Roadmap!"),
+            Some("\"workspace\"* AND \"notes\"* AND \"roadmap\"*".to_string())
         );
         assert_eq!(build_fts_query("   ---   "), None);
     }

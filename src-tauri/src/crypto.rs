@@ -122,14 +122,14 @@ mod tests {
 
     #[test]
     fn aes_256_gcm_roundtrip_and_tamper_rejection() {
-        let secret = "Catatan rahasia Quantum Computing α|0⟩ + β|1⟩";
-        let sealed = seal_compact(secret, "kunci-kuat-2026").unwrap();
+        let secret = "Private workspace note α+β";
+        let sealed = seal_compact(secret, "strong-passphrase-2026").unwrap();
         assert!(is_sealed_compact(&sealed));
-        assert!(!sealed.contains("Quantum"));
+        assert!(!sealed.contains("Private"));
 
-        let opened = open_compact(&sealed, "kunci-kuat-2026").unwrap();
+        let opened = open_compact(&sealed, "strong-passphrase-2026").unwrap();
         assert_eq!(opened, secret);
 
-        assert!(open_compact(&sealed, "salah-sandi").is_err());
+        assert!(open_compact(&sealed, "wrong-passphrase").is_err());
     }
 }

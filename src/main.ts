@@ -7825,9 +7825,9 @@ function loadQuickTodos(): QuickTodoItem[] {
     if (Array.isArray(raw)) return raw;
   } catch { /* fallback */ }
   return [
-    { id: "t1", text: "Selesaikan Sesi 1 Modul Quantum Computing", done: false },
-    { id: "t2", text: "Review catatan & kuis hari ini", done: false },
-    { id: "t3", text: "Rapikan target mingguan di Roadmap", done: true },
+    { id: "t1", text: "Outline today's top priority", done: false },
+    { id: "t2", text: "Review notes and active flashcards", done: false },
+    { id: "t3", text: "Update weekly roadmap milestones", done: true },
   ];
 }
 
@@ -7836,18 +7836,18 @@ function saveQuickTodos(): void {
   localStorage.setItem("ennoia.m.todos", JSON.stringify(quickTodos));
 }
 
-let dailyFocusText = localStorage.getItem("ennoia.m.dailyFocusText") || "Tuntaskan Modul 3: Vektor, Matriks & Notasi Dirac";
+let dailyFocusText = localStorage.getItem("ennoia.m.dailyFocusText") || "Finish today's #1 deep-work session";
 let dailyFocusDone = localStorage.getItem("ennoia.m.dailyFocusDone") === "1";
 
 function loadHabits(): HabitItem[] {
   try {
     const raw = JSON.parse(localStorage.getItem("ennoia.m.habits") || "null");
     if (Array.isArray(raw) && raw.length > 0) return raw;
-  } catch { /* fallback */ }
+  } catch { }
   return [
-    { id: "h1", name: "Belajar 1 jam tanpa distraksi", days: [true, true, true, true, true, false, false] },
-    { id: "h2", name: "Review 3 flashcard aktif", days: [true, true, false, true, true, false, false] },
-    { id: "h3", name: "Catat ringkasan harian di Ennoia", days: [true, false, true, true, false, false, false] },
+    { id: "h1", name: "1 hour of focused deep work", days: [true, true, true, true, true, false, false] },
+    { id: "h2", name: "Review 3 active recall flashcards", days: [true, true, false, true, true, false, false] },
+    { id: "h3", name: "Write a short daily reflection", days: [true, false, true, true, false, false, false] },
   ];
 }
 
@@ -7860,41 +7860,27 @@ function loadFlashcards(): FlashcardItem[] {
   try {
     const raw = JSON.parse(localStorage.getItem("ennoia.m.flashcards") || "null");
     if (Array.isArray(raw) && raw.length > 0) return raw;
-  } catch { /* fallback */ }
+  } catch { }
   return [
     {
       id: "fc1",
-      tag: "Quantum · Modul 4",
-      q: "Apa arti syarat normalisasi |α|² + |β|² = 1 pada sebuah qubit?",
-      a: "Total probabilitas mengukur state |0⟩ dan |1⟩ harus selalu tepat 100% (1).",
+      tag: "Getting Started",
+      q: "How do you open Quick Search & Switcher anywhere in Ennoia?",
+      a: "Press Ctrl+K to search titles and block content instantly offline.",
       mastered: false,
     },
     {
       id: "fc2",
-      tag: "Quantum · Modul 6",
-      q: "Apa yang dilakukan gerbang Hadamard (H) pada state |0⟩?",
-      a: "Membawa |0⟩ ke superposisi seimbang |+⟩ = (|0⟩ + |1⟩) / √2 (peluang 50% |0⟩, 50% |1⟩).",
+      tag: "Workspace",
+      q: "How do you visualize relationships between notes inside a single project?",
+      a: "Open the Graph & Map tab (Ctrl+G) and scope it to your project.",
       mastered: false,
     },
     {
       id: "fc3",
-      tag: "Quantum · Modul 3",
-      q: "Apa beda ket |ψ⟩ dan bra ⟨ψ| dalam notasi Dirac?",
-      a: "Ket |ψ⟩ adalah vektor kolom, sedangkan bra ⟨ψ| adalah conjugate transpose (vektor baris) dari |ψ⟩.",
-      mastered: false,
-    },
-    {
-      id: "fc4",
-      tag: "Quantum · Modul 7",
-      q: "Mengapa state Bell |Φ+⟩ = (|00⟩ + |11⟩)/√2 disebut entangled?",
-      a: "Karena tidak dapat difaktorkan menjadi hasil tensor dua qubit terpisah; mengukur satu qubit langsung menentukan qubit lainnya.",
-      mastered: false,
-    },
-    {
-      id: "fc5",
-      tag: "Quantum · Modul 10",
-      q: "Berapa percepatan algoritma Grover dibanding pencarian klasik untuk N item?",
-      a: "O(√N) kueri vs O(N) klasik — percepatan kuadratik untuk pencarian data tak terurut.",
+      tag: "Learning",
+      q: "Why does active recall improve long-term memory more than re-reading?",
+      a: "Retrieving an answer from memory strengthens neural pathways far more effectively than passive review.",
       mastered: false,
     },
   ];
@@ -7911,10 +7897,10 @@ function loadCountdowns(): CountdownItem[] {
   try {
     const raw = JSON.parse(localStorage.getItem("ennoia.m.countdowns") || "null");
     if (Array.isArray(raw) && raw.length > 0) return raw;
-  } catch { /* fallback */ }
+  } catch { }
   return [
-    { id: "cd1", title: "Target Modul 3 Dirac", date: "2026-12-30" },
-    { id: "cd2", title: "Selesai 14 Modul Quantum", date: "2027-03-25" },
+    { id: "cd1", title: "Weekly Sprint Review", date: "2026-12-31" },
+    { id: "cd2", title: "Next Major Milestone", date: "2027-03-01" },
   ];
 }
 
