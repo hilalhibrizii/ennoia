@@ -86,13 +86,22 @@ const RECENTS_COLLAPSED_KEY = "ennoia.recentsCollapsed";
 const LAST_PAGE_KEY = "ennoia.lastPage";
 const EXPANDED_KEY = "ennoia.expanded";
 const THEME_KEY = "ennoia.theme";
+const LIGHT_STYLE_KEY = "ennoia.lightStyle";
 const DARK_STYLE_KEY = "ennoia.darkStyle";
 const DARK_INIT_KEY = "ennoia.darkInitV2";
 const ACCENT_KEY = "ennoia.accent";
 const SIDE_KEY = "ennoia.sideCollapsed";
 
 type ThemeMode = "light" | "dark" | "system";
+type LightStyleId = "chalk" | "pure" | "sepia" | "mist";
 type DarkStyleId = "obsidian" | "aurora" | "emerald" | "graphite" | "amoled";
+
+const LIGHT_STYLES: Array<{ id: LightStyleId; label: string; bg: string; side: string; desc: string }> = [
+  { id: "chalk", label: "Warm Chalk", bg: "#f3f2ee", side: "#eceae3", desc: "Kertas linen hangat" },
+  { id: "pure", label: "Warm Pure", bg: "#faf9f6", side: "#f3f2ee", desc: "Terang bersih & lega" },
+  { id: "sepia", label: "Sepia Paper", bg: "#f5efe6", side: "#ede5d8", desc: "Nyaman baca panjang" },
+  { id: "mist", label: "Cool Mist", bg: "#f8f9fb", side: "#eff1f5", desc: "Putih netral sejuk" },
+];
 
 const DARK_STYLES: Array<{ id: DarkStyleId; label: string; bg: string; glow: string }> = [
   { id: "obsidian", label: "Obsidian Black", bg: "#121214", glow: "#22242a" },
@@ -207,6 +216,11 @@ app.innerHTML = `
         <div class="side-label trash-label">Sampah</div>
         <div id="trash-list"></div>
       </div>
+      <button id="side-settings-btn" type="button" class="side-settings-row" title="Pengaturan Ennoia (Ctrl+,)" aria-label="Pengaturan Ennoia">
+        <span class="nav-svg">${ICONS.settings}</span>
+        <span>Settings</span>
+        <span class="kbd-hint">Ctrl+,</span>
+      </button>
       <div class="side-foot-bar">
         <button id="app-menu-btn" type="button" class="workspace-pill" title="Menu Workspace, Templat, Ekspor, Cadangan & Tema" aria-label="Menu Ennoia" aria-expanded="false">
           <span class="ws-avatar">${ICONS.ennoiaLogo}</span>
@@ -613,6 +627,11 @@ app.innerHTML = `
         <div>
           <div class="onb-sec-label">1. Pilih Tema Default</div>
           <div class="onb-theme-grid" role="group" aria-label="Pilih tema tampilan">
+            <button type="button" class="onb-theme-card" data-onb-theme="chalk">
+              <span class="onb-preview p-chalk"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
+              <span class="onb-t-name">Warm Chalk</span>
+              <span class="onb-t-desc">Kertas linen hangat</span>
+            </button>
             <button type="button" class="onb-theme-card" data-onb-theme="light">
               <span class="onb-preview p-light"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
               <span class="onb-t-name">Warm Pure</span>
@@ -649,6 +668,26 @@ app.innerHTML = `
           <button type="submit" id="onb-submit" class="onb-submit">Mulai Workspace →</button>
         </div>
       </form>
+    </div>
+  </div>
+  <div id="settings-modal" class="set-backdrop" hidden role="dialog" aria-modal="true" aria-label="Pengaturan Ennoia">
+    <div class="set-dialog">
+      <nav class="set-nav" aria-label="Kategori Pengaturan">
+        <div class="set-nav-title">Pengaturan</div>
+        <button type="button" class="set-tab active" data-set-tab="profile">👤 Profil &amp; Identitas</button>
+        <button type="button" class="set-tab" data-set-tab="appearance">🎨 Tampilan &amp; Tema</button>
+        <button type="button" class="set-tab" data-set-tab="editor">📝 Editor &amp; Sidebar</button>
+        <button type="button" class="set-tab" data-set-tab="cloud">☁️ Cloud &amp; E2EE</button>
+        <button type="button" class="set-tab" data-set-tab="data">💾 Data &amp; Cadangan</button>
+        <button type="button" class="set-tab" data-set-tab="about">ℹ️ Tentang &amp; Pintasan</button>
+      </nav>
+      <div class="set-content">
+        <div class="set-head">
+          <h2 id="set-title">Profil &amp; Identitas</h2>
+          <button type="button" id="set-close" class="icon-btn sm" title="Tutup (Esc)" aria-label="Tutup pengaturan">${ICONS.close}</button>
+        </div>
+        <div id="set-body" class="set-body"></div>
+      </div>
     </div>
   </div>
   <div id="auth-modal" class="quick-backdrop" hidden role="dialog" aria-modal="true" aria-label="Akun & Sinkronisasi Cloud">
@@ -977,6 +1016,7 @@ function toast(message: string): void {
 }
 
 let themeMode: ThemeMode = "dark";
+let lightStyleId: LightStyleId = "chalk";
 let darkStyleId: DarkStyleId = "obsidian";
 let accentId = "indigo";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -995,6 +1035,7 @@ function storedTheme(): ThemeMode {
 function applyTheme(): void {
   const dark = themeMode === "dark" || (themeMode === "system" && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.lightStyle = lightStyleId;
   document.documentElement.dataset.darkStyle = darkStyleId;
   themeToggle.innerHTML = dark ? ICONS.sun : ICONS.moon;
   themeToggle.title =
@@ -1011,6 +1052,19 @@ function setThemeMode(mode: ThemeMode): void {
   themeMode = mode;
   localStorage.setItem(THEME_KEY, mode);
   applyTheme();
+}
+
+function setLightStyle(id: string): void {
+  const match = LIGHT_STYLES.find((l) => l.id === id);
+  if (!match) return;
+  lightStyleId = match.id;
+  localStorage.setItem(LIGHT_STYLE_KEY, match.id);
+  if (themeMode !== "light") {
+    themeMode = "light";
+    localStorage.setItem(THEME_KEY, "light");
+  }
+  applyTheme();
+  toast(`Tema terang: ${match.label}`);
 }
 
 function setDarkStyle(id: string): void {
@@ -1040,6 +1094,8 @@ function initTheme(): void {
     localStorage.setItem(DARK_STYLE_KEY, "obsidian");
     localStorage.setItem(ACCENT_KEY, "neutral");
   }
+  const storedLight = localStorage.getItem(LIGHT_STYLE_KEY);
+  lightStyleId = LIGHT_STYLES.some((l) => l.id === storedLight) ? (storedLight as LightStyleId) : "chalk";
   const storedStyle = localStorage.getItem(DARK_STYLE_KEY);
   darkStyleId = DARK_STYLES.some((d) => d.id === storedStyle) ? (storedStyle as DarkStyleId) : "obsidian";
   const storedAccent = localStorage.getItem(ACCENT_KEY) ?? "neutral";
@@ -6971,6 +7027,7 @@ function renderAppMenu(): void {
       (t) =>
         `<button type="button" class="menu-item app-tpl" data-template="${t.id}"><span class="app-tpl-icon">${t.icon}</span><span class="app-tpl-text"><span class="app-tpl-label">${escapeHtml(t.label)}</span><span class="app-tpl-hint">${escapeHtml(t.hint)}</span></span></button>`,
     ).join("")}
+    <button type="button" class="menu-item" data-app="open-settings">⚙️ Pengaturan (Ctrl+,)</button>
     <button type="button" class="menu-item" data-app="local-profile">👤 Profil, Ulang Tahun & Tema Awal…</button>
     <button type="button" class="menu-item" data-app="cloud-account">☁️ Akun & Sinkronisasi Cloud…</button>
     <button type="button" class="menu-item" data-app="voice">🎧 Voice English — latihan suara…</button>
@@ -6997,6 +7054,16 @@ function renderAppMenu(): void {
           `<button type="button" class="theme-mode-btn" data-theme-mode="${m.id}" aria-pressed="${themeMode === m.id}" title="Tema ${m.label.toLowerCase()}"><span aria-hidden="true">${m.icon}</span>${m.label}</button>`,
       ).join("")}
     </div>
+    <div class="menu-label" style="margin-top:6px">Gaya Tema Terang</div>
+    <div class="dark-style-grid" role="group" aria-label="Gaya tema terang">
+      ${LIGHT_STYLES.map(
+        (l) =>
+          `<button type="button" class="dark-style-btn${themeMode !== "dark" && lightStyleId === l.id ? " active" : ""}" data-light-style="${l.id}" aria-pressed="${themeMode !== "dark" && lightStyleId === l.id}">
+            <span class="ds-dot" style="--ds-bg:${l.bg};--ds-glow:${l.side}"></span>
+            <span>${l.label}</span>
+          </button>`,
+      ).join("")}
+    </div>
     <div class="menu-label" style="margin-top:6px">Gaya Tema Gelap</div>
     <div class="dark-style-grid" role="group" aria-label="Gaya tema gelap">
       ${DARK_STYLES.map(
@@ -7019,6 +7086,11 @@ function renderAppMenu(): void {
 function syncThemeControls(): void {
   for (const btn of Array.from(appMenu.querySelectorAll<HTMLButtonElement>("[data-theme-mode]"))) {
     btn.setAttribute("aria-pressed", String(btn.dataset.themeMode === themeMode));
+  }
+  for (const btn of Array.from(appMenu.querySelectorAll<HTMLButtonElement>("[data-light-style]"))) {
+    const on = themeMode !== "dark" && btn.dataset.lightStyle === lightStyleId;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
   }
   for (const btn of Array.from(appMenu.querySelectorAll<HTMLButtonElement>("[data-dark-style]"))) {
     const on = btn.dataset.darkStyle === darkStyleId;
@@ -7069,6 +7141,12 @@ appMenu.addEventListener("click", (e) => {
     syncThemeControls();
     return;
   }
+  const lightStyleBtn = target.closest<HTMLButtonElement>("[data-light-style]");
+  if (lightStyleBtn?.dataset.lightStyle) {
+    setLightStyle(lightStyleBtn.dataset.lightStyle);
+    syncThemeControls();
+    return;
+  }
   const darkStyleBtn = target.closest<HTMLButtonElement>("[data-dark-style]");
   if (darkStyleBtn?.dataset.darkStyle) {
     setDarkStyle(darkStyleBtn.dataset.darkStyle);
@@ -7088,7 +7166,8 @@ appMenu.addEventListener("click", (e) => {
   closeAppMenu();
   if (templateId) void createFromTemplate(templateId);
   else if (appAction) {
-    if (appAction === "local-profile") openOnboarding(true);
+    if (appAction === "open-settings") openSettings("profile");
+    else if (appAction === "local-profile") openOnboarding(true);
     else if (appAction === "cloud-account") openAuthModal();
     else if (appAction === "voice") voice?.toggle();
     else if (appAction === "open-tpl-gallery") openTplModal();
@@ -7483,6 +7562,10 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (e.key === "Escape") {
+    if (!settingsModalEl.hidden) {
+      closeSettings();
+      return;
+    }
     if (!authModalEl.hidden) {
       closeAuthModal();
       return;
@@ -7558,6 +7641,14 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (!mod || e.altKey) return;
+
+  // Ctrl+, : Open Settings (standard desktop shortcut)
+  if (e.key === "," && !e.shiftKey) {
+    e.preventDefault();
+    if (!settingsModalEl.hidden) closeSettings();
+    else openSettings("profile");
+    return;
+  }
 
   // Ctrl+\ : Toggle sidebar (Notion standard)
   if (e.key === "\\" && !e.shiftKey) {
@@ -8922,9 +9013,11 @@ function openMobileWorkspaceSheet(): void {
       </div>
     </div>
     <div class="m-sheet-list">
+      <button type="button" class="m-sheet-item" data-msact="open-settings"><span class="m-ico-svg">${ICONS.settings}</span><span>Pengaturan (Settings)</span></button>
       <button type="button" class="m-sheet-item" data-msact="local-profile"><span class="m-ico-svg">${ICONS.home}</span><span>Profil, Ulang Tahun & Tema Awal</span></button>
       <button type="button" class="m-sheet-item" data-msact="cloud"><span class="m-ico-svg">${ICONS.cloud}</span><span>${cloudUser ? "Akun & Sinkronisasi Cloud" : "Masuk / Daftar Akun Cloud"}</span></button>
       ${cloudUser ? `<button type="button" class="m-sheet-item" data-msact="sync-now"><span class="m-ico-svg">${ICONS.history}</span><span>Sinkronkan sekarang</span></button>` : ""}
+      <button type="button" class="m-sheet-item" data-msact="theme-chalk"><span class="m-ico-svg">${ICONS.sun}</span><span>Warm Chalk (Kertas Hangat)${!isDark && lightStyleId === "chalk" ? " · Aktif" : ""}</span></button>
       <button type="button" class="m-sheet-item" data-msact="theme-graphite"><span class="m-ico-svg">${ICONS.moon}</span><span>Gelap Matte (Graphite)${isDark && darkStyleId === "graphite" ? " · Aktif" : ""}</span></button>
       <button type="button" class="m-sheet-item" data-msact="theme-amoled"><span class="m-ico-svg">${ICONS.moon}</span><span>Gelap OLED Hitam Pekat${isDark && darkStyleId === "amoled" ? " · Aktif" : ""}</span></button>
       <button type="button" class="m-sheet-item" data-msact="theme-light"><span class="m-ico-svg">${ICONS.sun}</span><span>Mode Terang${!isDark ? " · Aktif" : ""}</span></button>
@@ -9047,9 +9140,11 @@ mobileActionSheetEl.addEventListener("click", (e) => {
     }
   }
 
-  if (act === "local-profile") openOnboarding(true);
+  if (act === "open-settings") openSettings("profile");
+  else if (act === "local-profile") openOnboarding(true);
   else if (act === "cloud") openAuthModal();
   else if (act === "sync-now") void runCloudSync("both");
+  else if (act === "theme-chalk") setLightStyle("chalk");
   else if (act === "theme-graphite") setDarkStyle("graphite");
   else if (act === "theme-amoled") setDarkStyle("amoled");
   else if (act === "theme-light") setThemeMode("light");
@@ -9122,6 +9217,10 @@ mobileBackdropEl.addEventListener("click", () => setMobileSidebarOpen(false));
 
 // Native Android hardware/gesture Back Button handler
 (window as unknown as { __ennoiaHandleBack?: () => boolean }).__ennoiaHandleBack = () => {
+  if (!settingsModalEl.hidden) {
+    closeSettings();
+    return true;
+  }
   if (!mobileActionSheetEl.hidden) {
     closeMobileSheet();
     return true;
@@ -9577,7 +9676,13 @@ function applyProfileToUi(): void {
 
 function syncOnboardingThemeCards(): void {
   for (const btn of Array.from(onboardingModalEl.querySelectorAll<HTMLButtonElement>("[data-onb-theme]"))) {
-    const active = btn.dataset.onbTheme === themeMode;
+    const key = btn.dataset.onbTheme;
+    const active =
+      key === "chalk"
+        ? themeMode === "light" && lightStyleId === "chalk"
+        : key === "light"
+          ? themeMode === "light" && lightStyleId !== "chalk"
+          : key === themeMode;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", String(active));
   }
@@ -9601,8 +9706,16 @@ onboardingModalEl.addEventListener("click", (e) => {
   const themeBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-onb-theme]");
   if (themeBtn?.dataset.onbTheme) {
     const mode = themeBtn.dataset.onbTheme;
-    if (mode === "light" || mode === "dark" || mode === "system") {
-      if (mode === "dark") {
+    if (mode === "chalk") {
+      lightStyleId = "chalk";
+      localStorage.setItem(LIGHT_STYLE_KEY, "chalk");
+      setThemeMode("light");
+      syncOnboardingThemeCards();
+    } else if (mode === "light" || mode === "dark" || mode === "system") {
+      if (mode === "light") {
+        lightStyleId = "pure";
+        localStorage.setItem(LIGHT_STYLE_KEY, "pure");
+      } else if (mode === "dark") {
         darkStyleId = "obsidian";
         localStorage.setItem(DARK_STYLE_KEY, "obsidian");
       }
@@ -9614,6 +9727,374 @@ onboardingModalEl.addEventListener("click", (e) => {
   if (e.target === onboardingModalEl && localProfile.onboarded) {
     onboardingModalEl.hidden = true;
   }
+});
+
+// ------------------------------------------------------------------ dedicated 6-tab Settings Modal
+
+type SettingsTabId = "profile" | "appearance" | "editor" | "cloud" | "data" | "about";
+const SETTINGS_TITLES: Record<SettingsTabId, string> = {
+  profile: "Profil & Identitas",
+  appearance: "Tampilan & Tema",
+  editor: "Editor & Sidebar",
+  cloud: "Cloud & Enkripsi E2EE",
+  data: "Data & Cadangan",
+  about: "Tentang & Pintasan",
+};
+
+const sideSettingsBtn = $<HTMLButtonElement>("#side-settings-btn");
+const settingsModalEl = $("#settings-modal");
+const setTitleEl = $("#set-title");
+const setBodyEl = $("#set-body");
+const setCloseBtn = $<HTMLButtonElement>("#set-close");
+let activeSettingsTab: SettingsTabId = "profile";
+
+function closeSettings(): void {
+  settingsModalEl.hidden = true;
+}
+
+function openSettings(tab: SettingsTabId = "profile"): void {
+  activeSettingsTab = tab;
+  renderSettingsModal();
+  settingsModalEl.hidden = false;
+}
+
+function renderSettingsModal(): void {
+  setTitleEl.textContent = SETTINGS_TITLES[activeSettingsTab];
+  for (const btn of Array.from(settingsModalEl.querySelectorAll<HTMLButtonElement>("[data-set-tab]"))) {
+    const on = btn.dataset.setTab === activeSettingsTab;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-current", on ? "page" : "false");
+  }
+
+  if (activeSettingsTab === "profile") {
+    const { isToday, age } = checkBirthdayToday(localProfile.birthday);
+    setBodyEl.innerHTML = `
+      <div class="set-group">
+        <div class="set-group-title">Identitas Lokal Perangkat</div>
+        <div class="set-group-desc">Disimpan 100% di penyimpanan lokal perangkat ini (localStorage) dan tidak pernah dikirim ke server mana pun.</div>
+        <form id="set-profile-form" class="auth-form" style="margin-top:4px">
+          <div class="onb-fields">
+            <label class="onb-field">
+              <span>Nama panggilan</span>
+              <input id="set-prof-name" type="text" value="${escapeHtml(localProfile.name)}" placeholder="Contoh: Hilal" maxlength="60" required autocomplete="off" />
+            </label>
+            <label class="onb-field">
+              <span>Tanggal lahir (untuk ucapan ulang tahun)</span>
+              <input id="set-prof-bday" type="date" value="${escapeHtml(localProfile.birthday)}" />
+            </label>
+          </div>
+          ${isToday ? `<div class="onb-privacy">🎂 Hari ini ulang tahunmu${age ? ` yang ke-${age}` : ""}! Ucapan otomatis tampil di ruang kerja.</div>` : ""}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+            <button type="button" class="set-action-btn" data-set-act="reopen-onboarding">✨ Buka Layar Pengaturan Awal</button>
+            <button type="submit" class="onb-submit">Simpan Profil</button>
+          </div>
+        </form>
+      </div>`;
+    return;
+  }
+
+  if (activeSettingsTab === "appearance") {
+    setBodyEl.innerHTML = `
+      <div class="set-group">
+        <div class="set-group-title">Mode Tampilan</div>
+        <div class="theme-mode-row" role="group" aria-label="Mode tema">
+          ${THEME_MODES.map(
+            (m) =>
+              `<button type="button" class="theme-mode-btn" data-set-mode="${m.id}" aria-pressed="${themeMode === m.id}"><span aria-hidden="true">${m.icon}</span>${m.label}</button>`,
+          ).join("")}
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Gaya Tema Terang (Light Presets)</div>
+        <div class="set-group-desc">Pilih nuansa kertas yang paling nyaman di matamu — termasuk <b>Warm Chalk</b> (krem batu/linen hangat).</div>
+        <div class="set-swatch-grid">
+          ${LIGHT_STYLES.map(
+            (l) => `<button type="button" class="set-swatch-btn${themeMode !== "dark" && lightStyleId === l.id ? " active" : ""}" data-set-light="${l.id}">
+              <span class="set-swatch-chip"><span style="background:${l.side}"></span><span style="background:${l.bg}"></span></span>
+              <span style="display:flex;flex-direction:column;min-width:0">
+                <span>${escapeHtml(l.label)}</span>
+                <span style="font-size:11px;color:var(--faint);font-weight:400">${escapeHtml(l.desc)}</span>
+              </span>
+            </button>`,
+          ).join("")}
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Gaya Tema Gelap (Dark Presets)</div>
+        <div class="set-swatch-grid">
+          ${DARK_STYLES.map(
+            (d) => `<button type="button" class="set-swatch-btn${themeMode === "dark" && darkStyleId === d.id ? " active" : ""}" data-set-dark="${d.id}">
+              <span class="set-swatch-chip"><span style="background:${d.bg}"></span><span style="background:${d.glow}"></span></span>
+              <span>${escapeHtml(d.label)}</span>
+            </button>`,
+          ).join("")}
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Warna Aksen</div>
+        <div class="accent-row" role="group" aria-label="Warna aksen">
+          ${ACCENTS.map(
+            (a) =>
+              `<button type="button" class="accent-swatch" data-set-accent="${a.id}" aria-pressed="${accentId === a.id}" title="${a.label}" aria-label="${a.label}" style="--swatch:${a.color}"></button>`,
+          ).join("")}
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (activeSettingsTab === "editor") {
+    setBodyEl.innerHTML = `
+      <div class="set-group">
+        <div class="set-group-title">Tipografi &amp; Tata Letak Halaman</div>
+        <div class="set-row">
+          <div class="set-row-info">
+            <span class="set-row-lbl">Gaya huruf dokumen</span>
+            <span class="set-row-sub">Terapkan ke seluruh halaman catatan</span>
+          </div>
+          <div class="theme-mode-row" style="width:auto">
+            ${(["sans", "serif", "mono"] as const)
+              .map(
+                (f) =>
+                  `<button type="button" class="theme-mode-btn" data-set-font="${f}" aria-pressed="${pageStyle.font === f}">${f === "sans" ? "Sans" : f === "serif" ? "Serif" : "Mono"}</button>`,
+              )
+              .join("")}
+          </div>
+        </div>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info">
+            <span class="set-row-lbl">Teks kecil</span>
+            <span class="set-row-sub">Menampilkan lebih banyak baris dalam satu layar</span>
+          </div>
+          <input type="checkbox" data-set-pstyle="smallText"${pageStyle.smallText ? " checked" : ""} />
+        </label>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info">
+            <span class="set-row-lbl">Lebar halaman penuh (100%)</span>
+            <span class="set-row-sub">Perluas area tulis &amp; tabel database</span>
+          </div>
+          <input type="checkbox" data-set-pstyle="fullWidth"${pageStyle.fullWidth ? " checked" : ""} />
+        </label>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info">
+            <span class="set-row-lbl">Panel Kanan (Outline &amp; Backlinks)</span>
+            <span class="set-row-sub">Tampilkan daftar isi heading &amp; halaman terkait di sisi kanan</span>
+          </div>
+          <input type="checkbox" data-set-pstyle="showOutline"${pageStyle.showOutline ? " checked" : ""} />
+        </label>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Bagian Sidebar</div>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info"><span class="set-row-lbl">Agenda mendatang</span><span class="set-row-sub">Tugas &amp; jadwal terdekat di sidebar</span></div>
+          <input type="checkbox" data-set-sidepref="showUpcoming"${sidebarPrefs.showUpcoming ? " checked" : ""} />
+        </label>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info"><span class="set-row-lbl">Terbaru (Recents)</span><span class="set-row-sub">Halaman yang baru dibuka</span></div>
+          <input type="checkbox" data-set-sidepref="showRecents"${sidebarPrefs.showRecents ? " checked" : ""} />
+        </label>
+        <label class="set-row" style="cursor:pointer">
+          <div class="set-row-info"><span class="set-row-lbl">Favorit</span><span class="set-row-sub">Daftar halaman berbintang</span></div>
+          <input type="checkbox" data-set-sidepref="showFavs"${sidebarPrefs.showFavs ? " checked" : ""} />
+        </label>
+      </div>`;
+    return;
+  }
+
+  if (activeSettingsTab === "cloud") {
+    const e2eeOn = Boolean(getE2eePassphrase());
+    setBodyEl.innerHTML = `
+      <div class="set-group">
+        <div class="set-group-title">Sinkronisasi Supabase Cloud (Opsional)</div>
+        <div class="set-group-desc">${cloudUser ? `Terhubung sebagai <b>${escapeHtml(cloudUser.email ?? "")}</b>. Data disinkronkan secara aman dengan Row-Level Security.` : "Saat ini bekerja 100% lokal (offline-first). Masuk akun Cloud jika ingin sinkronisasi Laptop &amp; Android."}</div>
+        <div class="set-action-grid">
+          <button type="button" class="set-action-btn" data-set-act="open-cloud">☁️ ${cloudUser ? "Kelola Akun &amp; Sync" : "Masuk / Daftar Cloud"}</button>
+          ${cloudUser ? `<button type="button" class="set-action-btn" data-set-act="sync-now">🔄 Sinkronkan Sekarang</button>` : ""}
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Enkripsi End-to-End Rust (AES-256-GCM)</div>
+        <div class="set-group-desc">Kunci sandi hanya disimpan di perangkatmu — data dienkripsi di mesin Rust sebelum dikirim ke Cloud. Status saat ini: <b>${e2eeOn ? "Aktif 🔐" : "Nonaktif"}</b>.</div>
+        <div class="set-action-grid">
+          <button type="button" class="set-action-btn" data-set-act="set-e2ee">🔐 ${e2eeOn ? "Ubah / Nonaktifkan Kunci E2EE" : "Aktifkan Kunci E2EE"}</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (activeSettingsTab === "data") {
+    setBodyEl.innerHTML = `
+      <div class="set-group">
+        <div class="set-group-title">Markdown &amp; Vault (Mesin Rust)</div>
+        <div class="set-group-desc">Ekspor seluruh ruang kerja ke folder Markdown standar (kompatibel dengan Obsidian &amp; editor teks lain) atau impor file <code>.md</code>.</div>
+        <div class="set-action-grid">
+          <button type="button" class="set-action-btn" data-set-act="export-all">🗂 Ekspor Semua ke Markdown</button>
+          <button type="button" class="set-action-btn" data-set-act="import-md">📥 Impor dari Markdown</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">Cadangan SQLite &amp; Terenkripsi AES-256</div>
+        <div class="set-group-desc">Simpan salinan penuh database lokal <code>.db</code> atau arsip terenkripsi <code>.ennoia-enc</code> yang aman disimpan di USB/Google Drive.</div>
+        <div class="set-action-grid">
+          <button type="button" class="set-action-btn" data-set-act="backup-db">💾 Cadangkan Basis Data (.db)</button>
+          <button type="button" class="set-action-btn" data-set-act="restore-db">♻ Pulihkan Basis Data (.db)</button>
+          <button type="button" class="set-action-btn" data-set-act="backup-e2ee">🔐 Ekspor Terenkripsi (.ennoia-enc)</button>
+          <button type="button" class="set-action-btn" data-set-act="restore-e2ee">🔓 Pulihkan Terenkripsi</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  setBodyEl.innerHTML = `
+    <div class="set-group">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="onb-logo">${ICONS.ennoiaLogo}</span>
+        <div>
+          <div style="font-size:16px;font-weight:700">ἔννοια — Ennoia v0.1.0</div>
+          <div style="font-size:12.5px;color:var(--faint)">Local-First Knowledge Workspace · Rust + Tauri 2 + SQLite</div>
+        </div>
+      </div>
+      <div class="set-group-desc" style="margin-top:6px">
+        Mesin komputasi native Rust aktif: <b>SQLite FTS5 BM25 Search</b>, <b>Markdown/Vault Exporter</b>, <b>Force-Directed &amp; DAG Graph Layout</b>, dan <b>AES-256-GCM + PBKDF2 E2EE</b>.
+      </div>
+      <div class="set-action-grid">
+        <button type="button" class="set-action-btn" data-set-act="shortcuts">⌨️ Pintasan Papan Tik (Ctrl+/)</button>
+        <a class="set-action-btn" href="https://github.com/hilalhibrizii/ennoia" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 GitHub Open Source</a>
+      </div>
+    </div>`;
+}
+
+sideSettingsBtn.addEventListener("click", () => openSettings("profile"));
+setCloseBtn.addEventListener("click", closeSettings);
+settingsModalEl.addEventListener("click", (e) => {
+  if (e.target === settingsModalEl) {
+    closeSettings();
+    return;
+  }
+  const target = e.target as HTMLElement;
+  const tabBtn = target.closest<HTMLButtonElement>("[data-set-tab]");
+  if (tabBtn?.dataset.setTab) {
+    activeSettingsTab = tabBtn.dataset.setTab as SettingsTabId;
+    renderSettingsModal();
+    return;
+  }
+  const modeBtn = target.closest<HTMLButtonElement>("[data-set-mode]");
+  if (modeBtn?.dataset.setMode) {
+    const m = modeBtn.dataset.setMode;
+    if (m === "light" || m === "dark" || m === "system") {
+      setThemeMode(m);
+      renderSettingsModal();
+    }
+    return;
+  }
+  const lightBtn = target.closest<HTMLButtonElement>("[data-set-light]");
+  if (lightBtn?.dataset.setLight) {
+    setLightStyle(lightBtn.dataset.setLight);
+    renderSettingsModal();
+    return;
+  }
+  const darkBtn = target.closest<HTMLButtonElement>("[data-set-dark]");
+  if (darkBtn?.dataset.setDark) {
+    setDarkStyle(darkBtn.dataset.setDark);
+    renderSettingsModal();
+    return;
+  }
+  const accBtn = target.closest<HTMLButtonElement>("[data-set-accent]");
+  if (accBtn?.dataset.setAccent) {
+    setAccent(accBtn.dataset.setAccent);
+    renderSettingsModal();
+    return;
+  }
+  const fontBtn = target.closest<HTMLButtonElement>("[data-set-font]");
+  if (fontBtn?.dataset.setFont) {
+    const f = fontBtn.dataset.setFont;
+    if (f === "sans" || f === "serif" || f === "mono") {
+      pageStyle.font = f;
+      savePageStyle();
+      renderSettingsModal();
+    }
+    return;
+  }
+  const actBtn = target.closest<HTMLButtonElement>("[data-set-act]");
+  if (actBtn?.dataset.setAct) {
+    const act = actBtn.dataset.setAct;
+    if (act === "reopen-onboarding") {
+      closeSettings();
+      openOnboarding(true);
+    } else if (act === "open-cloud") {
+      closeSettings();
+      openAuthModal();
+    } else if (act === "sync-now") {
+      void runCloudSync("both");
+    } else if (act === "set-e2ee") {
+      const current = getE2eePassphrase() ?? "";
+      const next = window.prompt(
+        "Masukkan sandi Enkripsi End-to-End (AES-256-GCM).\nKosongkan untuk menonaktifkan E2EE:",
+        current,
+      );
+      if (next !== null) {
+        setE2eePassphrase(next.trim());
+        toast(next.trim() ? "Enkripsi E2EE AES-256-GCM aktif" : "Enkripsi E2EE dinonaktifkan");
+        renderSettingsModal();
+      }
+    } else if (act === "export-all") {
+      closeSettings();
+      void exportAllMarkdown();
+    } else if (act === "import-md") {
+      closeSettings();
+      void importMarkdown();
+    } else if (act === "backup-db") {
+      closeSettings();
+      void backupDb();
+    } else if (act === "restore-db") {
+      closeSettings();
+      void restoreDb();
+    } else if (act === "backup-e2ee") {
+      closeSettings();
+      void backupEncryptedE2ee();
+    } else if (act === "restore-e2ee") {
+      closeSettings();
+      void restoreEncryptedE2ee();
+    } else if (act === "shortcuts") {
+      closeSettings();
+      toggleShortcutsModal(true);
+    }
+  }
+});
+
+settingsModalEl.addEventListener("change", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.dataset.setPstyle) {
+    const key = input.dataset.setPstyle as "smallText" | "fullWidth" | "showOutline";
+    pageStyle[key] = input.checked;
+    savePageStyle();
+  } else if (input.dataset.setSidepref) {
+    const key = input.dataset.setSidepref as "showUpcoming" | "showRecents" | "showFavs";
+    sidebarPrefs[key] = input.checked;
+    saveSidebarPrefs();
+    renderSidebar();
+  }
+});
+
+settingsModalEl.addEventListener("submit", (e) => {
+  const form = e.target as HTMLFormElement;
+  if (form.id !== "set-profile-form") return;
+  e.preventDefault();
+  const nameInput = form.querySelector<HTMLInputElement>("#set-prof-name");
+  const bdayInput = form.querySelector<HTMLInputElement>("#set-prof-bday");
+  const name = nameInput?.value.trim() ?? "";
+  if (!name) {
+    nameInput?.focus();
+    return;
+  }
+  localProfile = {
+    name,
+    birthday: bdayInput?.value.trim() ?? "",
+    onboarded: true,
+  };
+  saveLocalProfile();
+  applyProfileToUi();
+  renderSettingsModal();
+  toast("Profil lokal diperbarui");
 });
 
 onbCancelBtn.addEventListener("click", () => {
