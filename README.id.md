@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/ennoia-app-icon.png" alt="Logo Ennoia" width="76" height="76" />
+  <img src="public/ennoia-app-icon.png" alt="Logo Ennoia" width="128" height="128" />
   <h1>Ennoia</h1>
   <p>
     <strong>Ruang kerja &amp; catatan lokal (offline-first) lintas platform yang menggabungkan editor blok &amp; database multi-tampilan ala Notion dengan Graph &amp; Kanvas Mapping per-project ala Obsidian, Widget Layar Utama Android, serta Sinkronisasi Cloud opsional.</strong>

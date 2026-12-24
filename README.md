@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/ennoia-app-icon.png" alt="Ennoia Logo" width="76" height="76" />
+  <img src="public/ennoia-app-icon.png" alt="Ennoia Logo" width="128" height="128" />
   <h1>Ennoia</h1>
   <p>
     <a href="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml"><img src="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
