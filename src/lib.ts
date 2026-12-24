@@ -117,7 +117,6 @@ export function isTextBlock(type: string): boolean {
   );
 }
 
-/** Blocks whose depth can be changed with Tab (nesting under toggles / lists). */
 export function isIndentableType(type: string): boolean {
   return (
     type !== "divider" &&
@@ -164,7 +163,6 @@ const SHORTCUTS: Array<[RegExp, BlockType]> = [
   [/^\$\$ $/, "equation"],
 ];
 
-/** Returns the block type a markdown prefix typed at the start of a block should turn it into. */
 export function markdownShortcut(text: string): BlockType | null {
   const normalized = normalizeNbsp(text);
   for (const [pattern, type] of SHORTCUTS) {
@@ -173,13 +171,11 @@ export function markdownShortcut(text: string): BlockType | null {
   return null;
 }
 
-/** Finds an open slash command like "lihat /ju" and returns the query ("ju"), or null. */
 export function slashQuery(textBeforeCaret: string): string | null {
   const match = /(?:^|[\s\u00a0])\/([\p{L}\p{N}_-]*)$/u.exec(textBeforeCaret);
   return match ? match[1] : null;
 }
 
-/** Finds an open @mention query like "lihat @cat" and returns the query ("cat"), or null. */
 export function mentionQuery(textBeforeCaret: string): string | null {
   const match = /(?:^|[\s\u00a0])@([\p{L}\p{N}_-]*)$/u.exec(textBeforeCaret);
   return match ? match[1] : null;
@@ -203,7 +199,6 @@ export function filterCommands(query: string): SlashCommand[] {
     .map((entry) => entry.command);
 }
 
-/** 1-based number shown for a numbered list item, counting siblings at the same depth. */
 export function numberedValue(
   blocks: Array<{ type: string; depth: number }>,
   index: number,
@@ -219,7 +214,6 @@ export function numberedValue(
   return value;
 }
 
-/** Whether Tab may indent the block at index: list under list, or anything under a toggle/indented block. */
 export function canIndent(blocks: Array<{ type: string; depth: number }>, index: number): boolean {
   const current = blocks[index];
   const previous = blocks[index - 1];
@@ -244,7 +238,6 @@ export function newBlock(type: BlockType = "paragraph"): Block {
   };
 }
 
-/** Cleans blocks loaded from disk: known types only, valid depths, at least one paragraph. */
 export function normalizeBlocks(raw: Array<Partial<Block>>): Block[] {
   const blocks: Block[] = raw.map((b) => {
     const known = KNOWN_TYPES.has(b.type ?? "");
@@ -267,7 +260,6 @@ export function normalizeBlocks(raw: Array<Partial<Block>>): Block[] {
   return blocks;
 }
 
-/** Ancestors of a page from the root down to (but excluding) the page itself. */
 export function parentChain(pages: PageMeta[], id: string): PageMeta[] {
   const byId = new Map(pages.map((p) => [p.id, p]));
   const chain: PageMeta[] = [];
@@ -283,7 +275,6 @@ export function parentChain(pages: PageMeta[], id: string): PageMeta[] {
   return chain;
 }
 
-/** True when the page and all of its ancestors are out of the trash. */
 export function isPageVisible(pages: PageMeta[], page: PageMeta): boolean {
   const byId = new Map(pages.map((p) => [p.id, p]));
   let cursor: PageMeta | undefined = byId.get(page.id) ?? page;
@@ -381,7 +372,7 @@ function sanitizeNode(el: Element): void {
       } else if (/^(https?:|mailto:)/i.test(href)) {
         child.setAttribute("href", href);
       } else {
-        // Unwrap links without a safe destination so no empty anchor is kept.
+
         sanitizeNode(child);
         unwrap(child);
         continue;
@@ -400,7 +391,6 @@ function sanitizeNode(el: Element): void {
   }
 }
 
-/** Keeps only safe inline formatting tags, colors, and http/https/mailto/page links. */
 export function sanitizeHtml(html: string): string {
   if (!html) return "";
   const doc = new DOMParser().parseFromString(`<div id="sanitize-root">${html}</div>`, "text/html");
@@ -409,8 +399,6 @@ export function sanitizeHtml(html: string): string {
   sanitizeNode(root);
   return root.innerHTML;
 }
-
-// ------------------------------------------------------------------ database rows
 
 export type RowStatus = "belum" | "jalan" | "tertunda" | "selesai";
 export type RowPriority = "tinggi" | "sedang" | "rendah";
@@ -453,7 +441,6 @@ export function priorityLabel(value: string | null | undefined): string {
 
 export type RowSort = "default" | "title" | "status" | "priority" | "updated";
 
-/** Orders database rows for the active table view without mutating the input. */
 export function sortRows<T extends PageMeta>(rows: T[], sort: string): T[] {
   const list = [...rows];
   const titleOf = (r: T) => r.title.trim() || "Tanpa judul";
@@ -473,8 +460,6 @@ export function sortRows<T extends PageMeta>(rows: T[], sort: string): T[] {
   }
   return list.sort((a, b) => a.position - b.position || a.createdAt - b.createdAt);
 }
-
-// ------------------------------------------------------------------ continuity models & flow layout
 
 export const GLOBAL_MAP_SCOPE = "__global__";
 
@@ -559,12 +544,6 @@ export interface FlowEdgeInput {
   direction?: RelationDirection;
 }
 
-/**
- * Computes clean, cycle-safe coordinates for nodes in a project feature map or learning continuity flow.
- * - "lr": Left-to-Right progression (prerequisites/dependencies on the left -> dependents on the right)
- * - "tb": Top-to-Bottom hierarchy / roadmap
- * - "grid": Neat multi-column grid
- */
 export function computeFlowLayout(
   nodeKeys: string[],
   edges: FlowEdgeInput[],
@@ -605,7 +584,6 @@ export function computeFlowLayout(
     inAdj.get(e.target)!.push(e.source);
   }
 
-  // Greedy cycle-breaking order (Eades-Lin-Smyth style): sources first, sinks last.
   const remaining = new Set(unique);
   const inDeg = new Map<string, number>();
   const outDeg = new Map<string, number>();
@@ -663,7 +641,6 @@ export function computeFlowLayout(
   const topo = [...leftOrder, ...rightOrder];
   const orderIdx = new Map(topo.map((k, i) => [k, i]));
 
-  // Longest-path layer assignment on forward DAG arcs only
   const layer = new Map<string, number>();
   for (const u of topo) {
     let rank = 0;
@@ -684,7 +661,6 @@ export function computeFlowLayout(
     buckets.get(l)!.push(u);
   }
 
-  // Barycenter sweep to reduce edge crossings within layers
   const posInLayer = new Map<string, number>();
   for (let l = 0; l <= maxLayer; l++) {
     const list = buckets.get(l) ?? [];
@@ -731,15 +707,11 @@ export function computeFlowLayout(
   return result;
 }
 
-// ------------------------------------------------------------------ per-project graph scoping
-
-/** True when `candidateId` is a strict descendant (sub-page / row) inside `projectId`. */
 export function isUnderProject(pages: PageMeta[], candidateId: string, projectId: string): boolean {
   if (!candidateId || !projectId || candidateId === projectId) return false;
   return parentChain(pages, candidateId).some((anc) => anc.id === projectId);
 }
 
-/** Resolves the owning project/map scope for any page (never mixes unrelated root projects). */
 export function rootProjectOf(pages: PageMeta[], pageId: string): PageMeta | null {
   const visible = pages.filter((p) => isPageVisible(pages, p));
   const target = visible.find((p) => p.id === pageId);
@@ -749,12 +721,6 @@ export function rootProjectOf(pages: PageMeta[], pageId: string): PageMeta | nul
   return chain[0] ?? target;
 }
 
-/**
- * Returns the pages belonging to a single project's Graph & Mapping Canvas:
- * - For a standalone `map` board: only pages explicitly placed on that board.
- * - For a project folder/page/database (`doc` or `db`): all visible sub-pages/rows under it,
- *   plus any extra linked page explicitly placed onto its canvas, and optionally the project root itself.
- */
 export function projectScopePages(
   pages: PageMeta[],
   scopePageId: string,
@@ -779,7 +745,6 @@ export interface ProjectScopeEntry {
   childCount: number;
 }
 
-/** Lists selectable project/folder/database/map scopes in tree order without global mixing. */
 export function listProjectScopes(pages: PageMeta[]): ProjectScopeEntry[] {
   const visible = pages.filter((p) => isPageVisible(pages, p));
   const childrenByParent = new Map<string | null, PageMeta[]>();
@@ -818,9 +783,6 @@ export function listProjectScopes(pages: PageMeta[]): ProjectScopeEntry[] {
   return out;
 }
 
-// ------------------------------------------------------------------ database custom columns, dates, library & outline
-
-/** Reads custom column names stored on a database page plus any ad-hoc keys on its rows. */
 export function parseDbColumns(dbMeta: Pick<PageMeta, "props">, rows: Array<Pick<PageMeta, "props">>): string[] {
   const result: string[] = [];
   const seen = new Set<string>();
@@ -856,7 +818,6 @@ export function parseDbColumns(dbMeta: Pick<PageMeta, "props">, rows: Array<Pick
 
 const MONTHS_SHORT_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-/** Formats an ISO date ("YYYY-MM-DD") into compact Indonesian format ("30 Des 2026"). */
 export function formatDueDateShort(iso: string | null | undefined): string {
   if (!iso) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -866,7 +827,6 @@ export function formatDueDateShort(iso: string | null | undefined): string {
   return `${Number(m[3])} ${MONTHS_SHORT_ID[monthIdx]} ${m[1]}`;
 }
 
-/** Formats a millisecond timestamp as a compact Indonesian relative label for Library rows. */
 export function formatRelativeTimeId(ts: number, nowMs = Date.now()): string {
   if (!Number.isFinite(ts) || ts <= 0) return "";
   const diff = Math.max(0, nowMs - ts);
@@ -888,7 +848,6 @@ export interface OutlineItem {
   text: string;
 }
 
-/** Extracts H1–H3 headings from blocks for the floating Table of Contents (Outline). */
 export function extractOutline(blocks: Array<Pick<Block, "id" | "type" | "content">>): OutlineItem[] {
   const out: OutlineItem[] = [];
   for (const b of blocks) {

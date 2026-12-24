@@ -1,5 +1,3 @@
-// Crisp 18x18 monochrome SVG icons matching Notion Desktop's exact visual weight & proportions.
-
 function svg(body: string, size = 18): string {
   return `<svg class="n-ico" width="${size}" height="${size}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }

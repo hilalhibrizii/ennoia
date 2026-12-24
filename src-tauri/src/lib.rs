@@ -37,8 +37,6 @@ fn lock<'a>(state: &'a State<'_, AppState>) -> CmdResult<std::sync::MutexGuard<'
         .map_err(|_| "basis data sedang tidak dapat diakses".to_string())
 }
 
-// ------------------------------------------------------------------ pages
-
 #[tauri::command]
 fn list_pages(state: State<AppState>) -> CmdResult<Vec<PageMeta>> {
     let conn = lock(&state)?;
@@ -122,8 +120,6 @@ fn search_pages(state: State<AppState>, query: String) -> CmdResult<Vec<SearchHi
     db::search_pages(&conn, &query).map_err(db_err)
 }
 
-// ------------------------------------------------------------------ database rows
-
 fn clean_row_props(
     status: String,
     priority: String,
@@ -196,8 +192,6 @@ fn set_db_columns(state: State<AppState>, db_id: String, columns: Vec<String>) -
     let conn = lock(&state)?;
     db::set_db_columns(&conn, &db_id, &columns).map_err(db_err)
 }
-
-// ------------------------------------------------------------------ relations & visual mapping
 
 #[tauri::command]
 fn create_map_page(state: State<AppState>, parent_id: Option<String>) -> CmdResult<Page> {
@@ -370,8 +364,6 @@ fn promote_map_card(
     db::promote_map_card(&conn, &card_id, parent_id.as_deref()).map_err(db_err)
 }
 
-// ------------------------------------------------------------------ sidebar sections
-
 #[tauri::command]
 fn list_comments(state: State<AppState>, page_id: String) -> CmdResult<Vec<PageComment>> {
     let conn = lock(&state)?;
@@ -441,8 +433,6 @@ fn set_page_section(state: State<AppState>, id: String, section_id: String) -> C
     db::set_page_section(&conn, &id, &section_id).map_err(db_err)
 }
 
-// ------------------------------------------------------------------ blocks & versions
-
 #[tauri::command]
 fn save_blocks(state: State<AppState>, page_id: String, blocks: Vec<Block>) -> CmdResult<()> {
     let conn = lock(&state)?;
@@ -466,8 +456,6 @@ fn restore_version(state: State<AppState>, version_id: String) -> CmdResult<Opti
     let conn = lock(&state)?;
     db::restore_version(&conn, &version_id).map_err(db_err)
 }
-
-// ------------------------------------------------------------------ files & media
 
 fn app_subdir(app: &AppHandle, sub: &str) -> CmdResult<PathBuf> {
     let dir = app
@@ -673,8 +661,6 @@ fn read_text_file(path: String) -> CmdResult<String> {
     std::fs::read_to_string(&path).map_err(|e| e.to_string())
 }
 
-// ------------------------------------------------------------------ backup & restore
-
 fn backup_to(src: &Connection, dest: &Path) -> CmdResult<()> {
     if dest.exists() {
         std::fs::remove_file(dest).map_err(|e| e.to_string())?;
@@ -719,7 +705,7 @@ fn restore_database(app: AppHandle, state: State<AppState>, src_path: String) ->
 
     let mut conn = lock(&state)?;
     let app_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    // Keep a safety copy of the current data before overwriting it.
+
     backup_to(&conn, &app_dir.join("ennoia-sebelum-pulih.db"))?;
 
     let backup = Backup::new(&src, &mut *conn).map_err(|e| e.to_string())?;
@@ -746,8 +732,6 @@ fn import_sync_bundle(
     let mut conn = lock(&state)?;
     db::import_sync_bundle(&mut conn, bundle, force_overwrite.unwrap_or(false)).map_err(db_err)
 }
-
-// ------------------------------------------------------------------ Rust Native Compute Engines (Markdown, Graph, Crypto)
 
 #[tauri::command]
 fn parse_markdown_blocks(markdown: String) -> Vec<Block> {

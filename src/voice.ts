@@ -42,7 +42,6 @@ function pickRecorderMime(): string {
   return "";
 }
 
-/** Slide-over panel: read English pages aloud (Groq Orpheus or browser TTS), practice speaking & score recordings. */
 export class VoicePanel {
   private readonly host: VoiceHost;
   private readonly toggleBtn: HTMLButtonElement;
@@ -201,7 +200,6 @@ export class VoicePanel {
     this.cancelRecording();
   }
 
-  /** Re-reads the active page title, detected English sentence count and engine availability. */
   refreshPage(): void {
     const page = this.host.getPage();
     const lines = page ? englishLinesFromBlocks(page.blocks) : [];
@@ -214,7 +212,6 @@ export class VoicePanel {
       : "Mesin: suara bawaan browser. Isi API key Groq di ✨ Tanya AI untuk suara natural dan transkripsi rekaman.";
   }
 
-  /** Opens the panel and reads the given text (used by the editor 🔊 format button). */
   openAndSpeak(text: string): void {
     this.open();
     const clean = text.replace(/\s+/g, " ").trim();
@@ -241,8 +238,6 @@ export class VoicePanel {
     this.setStatus(`Membacakan ${lines.length} kalimat dari halaman ini…`);
     void this.playText(lines.join(" "));
   }
-
-  // ------------------------------------------------------------------ TTS
 
   private canBrowserSpeak(): boolean {
     return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
@@ -411,8 +406,6 @@ export class VoicePanel {
       }
     });
   }
-
-  // ------------------------------------------------------------------ speaking practice
 
   private setRecordingUi(recording: boolean): void {
     this.recordBtn.classList.toggle("recording", recording);

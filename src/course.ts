@@ -45,7 +45,6 @@ function divider(): Block {
   return b("divider");
 }
 
-/** English script followed by its Indonesian meaning (translation lines are skipped by the page reader). */
 function phrase(en: string, id: string): Block[] {
   return [p(`<strong>${en}</strong>`), p(`<em>Artinya: ${id}</em>`)];
 }
@@ -88,8 +87,6 @@ export interface CourseSpec {
   root: () => Block[];
   children: CourseChild[];
 }
-
-// ------------------------------------------------------------------ week 1
 
 function week1(): Block[] {
   return [
@@ -158,8 +155,6 @@ function week1(): Block[] {
   ];
 }
 
-// ------------------------------------------------------------------ week 2
-
 function week2(): Block[] {
   return [
     callout("🔍", "Minggu 2 — Discovery Call. Tujuan: 70% mendengar, 30% bicara. Pahami masalah, dampak, urgensi, dan proses keputusan sebelum menawarkan apa pun."),
@@ -209,8 +204,6 @@ function week2(): Block[] {
   ];
 }
 
-// ------------------------------------------------------------------ week 3
-
 function week3(): Block[] {
   return [
     callout("💎", "Minggu 3 — Menjelaskan Solusi dalam Bahasa Bisnis. Klien luar membeli hasil, bukan nama framework."),
@@ -259,8 +252,6 @@ function week3(): Block[] {
     callout("✅", "Selesai bila: kamu bisa menceritakan satu proyek dalam 90 detik dengan minimal satu angka hasil."),
   ];
 }
-
-// ------------------------------------------------------------------ week 4
 
 function week4(): Block[] {
   return [
@@ -323,8 +314,6 @@ function week4(): Block[] {
   ];
 }
 
-// ------------------------------------------------------------------ week 5
-
 function week5(): Block[] {
   return [
     callout("🎬", "Minggu 5 — Simulasi Presentasi dan Bridge Phrases. Tujuan: tetap tenang, terdengar profesional, dan menangani pertanyaan tak terduga saat live call."),
@@ -375,8 +364,6 @@ function week5(): Block[] {
     callout("✅", "Selesai bila: kamu bisa melakukan demo 5 menit dan menjawab minimal 3 pertanyaan kejutan dengan tenang."),
   ];
 }
-
-// ------------------------------------------------------------------ week 6
 
 function week6(): Block[] {
   return [
@@ -431,8 +418,6 @@ function week6(): Block[] {
     callout("✅", "Selesai bila: kamu bisa menolak penurunan harga secara sopan sambil tetap menawarkan jalan keluar."),
   ];
 }
-
-// ------------------------------------------------------------------ week 7
 
 function week7(): Block[] {
   return [
@@ -497,8 +482,6 @@ function week7(): Block[] {
   ];
 }
 
-// ------------------------------------------------------------------ week 8
-
 function week8(): Block[] {
   return [
     callout("🚀", "Minggu 8 — Sprint Outreach dan Closing. Sekarang bahasa Inggris dipakai untuk menghasilkan uang, bukan sekadar belajar."),
@@ -541,8 +524,6 @@ function week8(): Block[] {
   ];
 }
 
-// ------------------------------------------------------------------ roadmap database
-
 const ROADMAP_ROWS: CourseChild["rows"] = [
   { title: "Minggu 1 · 30 Kalimat Emas", icon: "🌱", status: "jalan", priority: "tinggi", dueDateOffsetDays: 7, custom: { Fokus: "Opening, Discovery, Solusi, Harga, Closing", Output: "30 kalimat direkam, skor ≥ 85%", Estimasi: "5 jam" } },
   { title: "Minggu 2 · Discovery Call", icon: "🔍", status: "belum", priority: "tinggi", dueDateOffsetDays: 14, custom: { Fokus: "Kerangka 4P: Problem, Pain, Priority, Process", Output: "Rekaman discovery 5 menit", Estimasi: "5 jam" } },
@@ -553,8 +534,6 @@ const ROADMAP_ROWS: CourseChild["rows"] = [
   { title: "Minggu 7 · Simulasi Penuh 20 Menit", icon: "🎭", status: "belum", priority: "tinggi", dueDateOffsetDays: 49, custom: { Fokus: "Discovery, pitch, demo, harga, closing", Output: "Rekaman simulasi 20 menit + review", Estimasi: "8 jam" } },
   { title: "Minggu 8 · Sprint Outreach & Closing", icon: "🚀", status: "belum", priority: "tinggi", dueDateOffsetDays: 56, custom: { Fokus: "Kirim penawaran nyata dan lakukan call", Output: "10 penawaran terkirim, 1 call, 1 closing", Estimasi: "8 jam" } },
 ];
-
-// ------------------------------------------------------------------ AI roleplay prompts
 
 function roleplayPage(): Block[] {
   return [

@@ -33,7 +33,6 @@ export function normalizeLang(raw: string): string {
   return LANG_ALIASES[lang] ?? lang;
 }
 
-/** Converts inline markdown (bold, italic, code, links) to safe HTML. */
 export function inlineMarkdown(text: string): string {
   const codes: string[] = [];
   let s = text.replace(/`([^`\n]+)`/g, (_m, code: string) => {
@@ -42,7 +41,7 @@ export function inlineMarkdown(text: string): string {
   });
   const maths: string[] = [];
   s = s.replace(/\$([^\s$][^$\n]*?[^\s$]|[^\s$])\$/g, (full, tex: string) => {
-    // Skip plain currency like "$100" when followed by another "$200" unless it has math chars or single variable
+
     if (/^\d+(?:[.,]\d+)?$/.test(tex)) return full;
     maths.push(tex);
     return `\u0001${maths.length - 1}\u0001`;
@@ -67,7 +66,6 @@ export function inlineMarkdown(text: string): string {
   return s;
 }
 
-/** Renders a markdown subset to safe HTML (used for AI answers). */
 export function markdownToHtml(md: string): string {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const out: string[] = [];
@@ -91,7 +89,7 @@ export function markdownToHtml(md: string): string {
         code.push(lines[i]);
         i++;
       }
-      i++; // closing fence
+      i++;
       out.push(`<pre class="md-pre" data-lang="${escapeHtml(fence[1] ?? "")}"><code>${escapeHtml(code.join("\n"))}</code></pre>`);
       continue;
     }
@@ -161,7 +159,6 @@ function block(type: BlockType, content: string, extra: Partial<Block> = {}): Bl
   return { ...newBlock(type), content, ...extra };
 }
 
-/** Parses a markdown document into Ennoia blocks. */
 export function markdownToBlocks(md: string): Block[] {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const blocks: Block[] = [];
@@ -306,7 +303,6 @@ function nodeToMarkdown(node: Node): string {
   }
 }
 
-/** Converts stored inline HTML back to markdown. */
 export function htmlToMarkdown(html: string): string {
   if (!html) return "";
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
@@ -327,7 +323,6 @@ function calloutEmoji(meta: string): string {
   }
 }
 
-/** Serializes a page's blocks to a markdown document. */
 export function blocksToMarkdown(title: string, blocks: Block[], pages: PageMeta[] = []): string {
   const parts: string[] = [`# ${title.trim() || "Tanpa judul"}`];
   for (const b of blocks) {
@@ -444,7 +439,6 @@ export function blocksToMarkdown(title: string, blocks: Block[], pages: PageMeta
   return parts.join("\n\n") + "\n";
 }
 
-/** Builds a blank block with a fresh id for pasted/inserted markdown. */
 export function withFreshIds(blocks: Block[]): Block[] {
   return blocks.map((b) => ({ ...b, id: uid() }));
 }
@@ -460,7 +454,6 @@ function mdCell(text: string): string {
   return text.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
 }
 
-/** Serializes a database page and its rows to a markdown table. */
 export function databaseToMarkdown(title: string, rows: DatabaseRow[]): string {
   const head = `# ${title.trim() || "Tanpa judul"}`;
   if (rows.length === 0) return `${head}\n\n_(belum ada baris)_\n`;
@@ -486,7 +479,6 @@ export interface MapMarkdownNode {
   note?: string;
 }
 
-/** Serializes a relationship map page (nodes + continuity relationships) to clean Markdown. */
 export function mapToMarkdown(
   title: string,
   nodes: MapMarkdownNode[],
@@ -541,7 +533,6 @@ export function mapToMarkdown(
   return lines.join("\n") + "\n";
 }
 
-/** Exports a page (or database) as a clean standalone Notion-style HTML web document. */
 export function pageToStandaloneHtml(
   title: string,
   icon: string,

@@ -192,12 +192,10 @@ export class RelationMapView {
   private hoveredNodeKey: string | null = null;
   private hoveredEdgeKey: string | null = null;
 
-  // Viewport transform: screenX = worldX * zoom + panX + width/2
   private panX = 0;
   private panY = 0;
   private zoom = 1;
 
-  // Pointer interaction state
   private dragKind: "none" | "pan" | "node" | "connect" = "none";
   private dragStartX = 0;
   private dragStartY = 0;
@@ -208,17 +206,14 @@ export class RelationMapView {
   private dragNodeWasPinned = false;
   private connectCursorWorld = { x: 0, y: 0 };
 
-  // Physics loop
   private simAlpha = 0;
   private rafId: number | null = null;
   private savePosTimer: number | null = null;
   private dirtyPlacementIds = new Set<string>();
   private resizeObs: ResizeObserver | null = null;
 
-  // Editing state inside model manager
   private editingTypeId: string | null = null;
 
-  // DOM Elements
   private canvasEl!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private stageEl!: HTMLElement;
@@ -411,8 +406,6 @@ export class RelationMapView {
     this.renderTypeManager();
     this.typesPopEl.hidden = false;
   }
-
-  // ------------------------------------------------------------------ DOM construction
 
   private buildDom(): void {
     this.root.classList.add("rmap-shell");
@@ -627,7 +620,6 @@ export class RelationMapView {
       }
     });
 
-    // Empty state shortcuts
     this.emptyOverlayEl.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-empty-act]");
       if (!btn || this.locked) return;
@@ -652,7 +644,6 @@ export class RelationMapView {
       }
     });
 
-    // Drag & drop page directly from Notion sidebar
     this.stageEl.addEventListener("dragover", (e) => {
       if (this.locked) return;
       e.preventDefault();
@@ -670,7 +661,6 @@ export class RelationMapView {
       void this.placeExistingPage(pageId, world.x, world.y);
     });
 
-    // Canvas mouse & wheel interactions
     this.canvasEl.addEventListener("mousedown", (e) => this.onMouseDown(e));
     window.addEventListener("mousemove", (e) => this.onMouseMove(e));
     window.addEventListener("mouseup", (e) => this.onMouseUp(e));
@@ -688,7 +678,6 @@ export class RelationMapView {
       { passive: false },
     );
 
-    // Keyboard shortcuts when working on the canvas
     window.addEventListener("keydown", (e) => {
       if (!this.active) return;
       const target = e.target as HTMLElement | null;
@@ -731,7 +720,6 @@ export class RelationMapView {
       }
     });
 
-    // Inspector delegated events
     this.inspectorEl.addEventListener("click", (e) => this.onInspectorClick(e));
     this.inspectorEl.addEventListener("change", (e) => this.onInspectorChange(e));
     this.inspectorEl.addEventListener("keydown", (e) => {
@@ -741,7 +729,6 @@ export class RelationMapView {
       }
     });
 
-    // Picker popover events
     this.pickerPopEl.addEventListener("input", (e) => {
       if ((e.target as HTMLElement).matches(".rmap-pick-search")) {
         this.renderPickerList((e.target as HTMLInputElement).value);
@@ -756,7 +743,6 @@ export class RelationMapView {
     });
     this.pickerPopEl.addEventListener("click", (e) => this.onPickerClick(e));
 
-    // Relation types manager events
     this.typesPopEl.addEventListener("click", (e) => this.onTypeManagerClick(e));
     this.typesPopEl.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -768,8 +754,6 @@ export class RelationMapView {
     this.pickerPopEl.hidden = true;
     this.typesPopEl.hidden = true;
   }
-
-  // ------------------------------------------------------------------ Graph & Edge building
 
   private pageSubLabel(page: PageMeta, byId: Map<string, PageMeta>): string {
     if (page.kind === "db") return "Database";
@@ -789,7 +773,6 @@ export class RelationMapView {
     return this.host.getPages().find((p) => p.id === this.scopeId);
   }
 
-  /** Parent folder/database under which new pages or promoted cards created in this project should live. */
   private targetChildParentId(): string | null {
     const meta = this.scopeMeta();
     if (!meta) return this.parentPageId;
@@ -797,7 +780,6 @@ export class RelationMapView {
     return meta.id;
   }
 
-  /** True when a page node was attached manually (not an inherent sub-page of this project folder) and can be detached. */
   private canDetachPageNode(pageId: string): boolean {
     if (this.scopeId === GLOBAL_MAP_SCOPE || pageId === this.scopeId) return false;
     const meta = this.scopeMeta();
@@ -828,7 +810,7 @@ export class RelationMapView {
       const key = nodeKey("page", page.id);
       const prev = prevByKey.get(key);
       const placed = this.placements.get(page.id);
-      const angle = idx * 2.399963229728653; // golden angle
+      const angle = idx * 2.399963229728653;
       const radius = 65 * Math.sqrt(idx + 1) + (totalCount > 12 ? 30 : 0);
       const x = placed ? placed.x : prev ? prev.x : Math.cos(angle) * radius;
       const y = placed ? placed.y : prev ? prev.y : Math.sin(angle) * radius;
@@ -967,7 +949,6 @@ export class RelationMapView {
       }
     }
 
-    // Group parallel edges between the same unordered pair so curves never overlap
     const groups = new Map<string, typeof rawEdges>();
     for (const edge of rawEdges) {
       const pair = [edge.source.key, edge.target.key].sort().join("|");
@@ -1046,7 +1027,6 @@ export class RelationMapView {
     this.modeGraphBtn.setAttribute("aria-pressed", String(isGraph));
     this.modeCanvasBtn.setAttribute("aria-pressed", String(!isGraph));
 
-    // Model filter options
     const extraCats = Array.from(
       new Set(
         this.relationTypes
@@ -1066,7 +1046,6 @@ export class RelationMapView {
         )
         .join("");
 
-    // Brush relation type options grouped by model category
     const grouped = new Map<string, RelationType[]>();
     for (const t of this.relationTypes) {
       const cat = t.category || "kustom";
@@ -1098,14 +1077,12 @@ export class RelationMapView {
     this.zoomLabelEl.textContent = `${Math.round(this.zoom * 100)}%`;
   }
 
-  // ------------------------------------------------------------------ Mode & Auto-Layout
-
   private async switchMode(mode: "graph" | "canvas"): Promise<void> {
     if (this.config.mode === mode) return;
     this.config.mode = mode;
     await api.saveMapConfig(this.config);
     if (mode === "canvas") {
-      // Freeze current positions onto the canvas so nothing jumps
+
       for (const n of this.nodes) {
         n.pinned = true;
         if (n.kind === "page") this.dirtyPlacementIds.add(n.id);
@@ -1207,7 +1184,7 @@ export class RelationMapView {
     if (this.config.mode !== "graph") {
       void this.switchMode("graph");
     } else {
-      // Offload initial 140-step force stabilization to Rust engine, then settle smoothly
+
       const inputs = this.nodes.map((n) => ({ key: n.key, x: n.x, y: n.y, pinned: false }));
       const edges = this.renderEdges.map((e) => ({
         source: e.source.key,
@@ -1240,8 +1217,6 @@ export class RelationMapView {
     this.renderInspector();
     this.host.toast("Kunci posisi dilepas — menata jaring otomatis");
   }
-
-  // ------------------------------------------------------------------ Physics & Rendering
 
   private wakePhysics(alpha = 0.65): void {
     if (!this.active || this.config.mode !== "graph") {
@@ -1472,7 +1447,6 @@ export class RelationMapView {
     ctx.fillStyle = canvasMode ? sideBg : bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle Notion dot-grid
     const baseStep = 28;
     const step = baseStep * this.zoom;
     if (step >= 11) {
@@ -1489,7 +1463,6 @@ export class RelationMapView {
       }
     }
 
-    // Neighborhood focus set (when hovering a node in Graph or Canvas)
     const focusKey = this.hoveredNodeKey;
     const neighborKeys = new Set<string>();
     if (focusKey) {
@@ -1500,12 +1473,10 @@ export class RelationMapView {
       }
     }
 
-    // World space transform
     ctx.save();
     ctx.translate(w / 2 + this.panX, h / 2 + this.panY);
     ctx.scale(this.zoom, this.zoom);
 
-    // 1. Draw Edges
     for (const edge of this.renderEdges) {
       const a = edge.source;
       const b = edge.target;
@@ -1547,7 +1518,6 @@ export class RelationMapView {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Arrowheads
       const arrowSize = isSelected ? 9.5 : 8;
       if (edge.direction === "forward" || edge.direction === "both") {
         const ang = Math.atan2(endPt.y - ctrlY, endPt.x - ctrlX);
@@ -1565,7 +1535,6 @@ export class RelationMapView {
         );
       }
 
-      // Edge label pill
       const showLabel =
         Boolean(edge.label) &&
         (Boolean(edge.relation) || isHovered || isSelected || (focusKey && touchesFocus)) &&
@@ -1593,7 +1562,6 @@ export class RelationMapView {
       ctx.restore();
     }
 
-    // 2. Live connection drag preview line
     if (this.dragKind === "connect" && this.dragNode) {
       const targetHover =
         this.hoveredNodeKey && this.hoveredNodeKey !== this.dragNode.key
@@ -1620,7 +1588,6 @@ export class RelationMapView {
       ctx.restore();
     }
 
-    // 3. Draw Nodes
     for (const node of this.nodes) {
       const isSelected =
         this.selectedNodeKey === node.key || this.connectSourceKey === node.key;
@@ -1764,7 +1731,6 @@ export class RelationMapView {
       ctx.fill();
     }
 
-    // Quick-connect port on hover
     if ((isHovered || isSelected) && !this.locked) {
       const px = node.x + r + 8;
       const py = node.y;
@@ -1817,7 +1783,6 @@ export class RelationMapView {
     ctx.strokeStyle = isSelected ? accentCol : node.color || borderCol;
     ctx.stroke();
 
-    // Left accent strip if card has custom color or status
     const stripCol =
       node.color ||
       (node.status === "selesai"
@@ -1836,7 +1801,6 @@ export class RelationMapView {
       ctx.restore();
     }
 
-    // Icon & Title
     ctx.font = `17px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -1854,7 +1818,6 @@ export class RelationMapView {
     }
     ctx.fillText(title, x + 37, y + 24);
 
-    // Subtitle / Status pill / Note preview
     const tint = this.statusTint(node.status, dark);
     let badgeEndX = x + 13;
     ctx.font = `500 11px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`;
@@ -1890,7 +1853,6 @@ export class RelationMapView {
 
     ctx.restore();
 
-    // 4 connector ports when hovered/selected
     if ((isHovered || isSelected) && !this.locked) {
       const ports = this.cardPorts(node);
       for (const p of ports) {
@@ -1913,8 +1875,6 @@ export class RelationMapView {
       { x: node.x - CARD_W / 2, y: node.y },
     ];
   }
-
-  // ------------------------------------------------------------------ Hit Testing & Pointer Events
 
   private hitTestPort(wx: number, wy: number): GraphNode | null {
     if (this.locked) return null;
@@ -1965,7 +1925,7 @@ export class RelationMapView {
     const tol = 11 / Math.max(0.5, this.zoom);
     for (let i = this.renderEdges.length - 1; i >= 0; i--) {
       const e = this.renderEdges[i];
-      // Check label pill first
+
       if (e.label && Math.abs(wx - e.midX) <= 56 && Math.abs(wy - e.midY) <= 13) {
         return e;
       }
@@ -2215,8 +2175,6 @@ export class RelationMapView {
     }
   }
 
-  // ------------------------------------------------------------------ Persistence Actions
-
   private scheduleSavePlacements(): void {
     if (this.dirtyPlacementIds.size === 0) return;
     if (this.savePosTimer !== null) window.clearTimeout(this.savePosTimer);
@@ -2428,8 +2386,6 @@ export class RelationMapView {
     }
   }
 
-  // ------------------------------------------------------------------ Page Picker Popover
-
   private togglePagePicker(): void {
     if (!this.pickerPopEl.hidden) {
       this.pickerPopEl.hidden = true;
@@ -2544,8 +2500,6 @@ export class RelationMapView {
     );
     void this.placeExistingPage(pageId, center.x, center.y);
   }
-
-  // ------------------------------------------------------------------ Continuity Model Manager
 
   private renderTypeManager(): void {
     const editing = this.editingTypeId
@@ -2696,8 +2650,6 @@ export class RelationMapView {
       })();
     }
   }
-
-  // ------------------------------------------------------------------ Floating Node & Edge Inspector
 
   private renderInspector(): void {
     if (this.selectedNodeKey) {

@@ -66,15 +66,12 @@ pub fn priority_label(prio: &str) -> &'static str {
     }
 }
 
-/// Converts inline Markdown (`**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `$math$`, `[lbl](url)`)
-/// into safe Ennoia block HTML.
 pub fn inline_markdown_to_html(text: &str) -> String {
     let mut codes: Vec<String> = Vec::new();
     let mut s = String::with_capacity(text.len());
     let chars: Vec<char> = text.chars().collect();
     let mut i = 0;
 
-    // 1. Protect inline `code` spans
     while i < chars.len() {
         if chars[i] == '`' {
             if let Some(end) = ((i + 1)..chars.len()).find(|&k| chars[k] == '`' && chars[k] != '\n') {
@@ -94,7 +91,6 @@ pub fn inline_markdown_to_html(text: &str) -> String {
         i += 1;
     }
 
-    // 2. Protect inline $math$ spans (skip pure currency numbers)
     let mut maths: Vec<String> = Vec::new();
     let s_chars: Vec<char> = s.chars().collect();
     let mut s2 = String::with_capacity(s.len());
@@ -121,19 +117,15 @@ pub fn inline_markdown_to_html(text: &str) -> String {
         j += 1;
     }
 
-    // 3. Escape HTML entities
     let mut html = escape_html(&s2);
 
-    // 4. Links: [label](url)
     html = replace_markdown_links(&html);
 
-    // 5. Bold / Strikethrough / Italic
     html = replace_paired_delim(&html, "**", "<b>", "</b>");
     html = replace_paired_delim(&html, "__", "<b>", "</b>");
     html = replace_paired_delim(&html, "~~", "<s>", "</s>");
     html = replace_single_star_italic(&html);
 
-    // 6. Restore math & code placeholders
     for (idx, raw_tex) in maths.iter().enumerate() {
         let token = format!("\u{0001}{idx}\u{0001}");
         let esc = escape_html(raw_tex);
@@ -254,7 +246,6 @@ fn make_block(kind: &str, content: String, checked: bool, depth: i64, lang: Stri
     }
 }
 
-/// Parses a full Markdown document into normalized Ennoia `Block`s in native Rust.
 pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
     let normalized = md.replace("\r\n", "\n").replace('\r', "\n");
     let lines: Vec<&str> = normalized.split('\n').collect();
@@ -279,7 +270,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
         let line = lines[i];
         let trimmed = line.trim();
 
-        // Fenced code block: ```lang
         if let Some(rest) = trimmed.strip_prefix("```") {
             let lang_tag = rest.trim();
             if !lang_tag.contains('`') {
@@ -306,7 +296,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             }
         }
 
-        // Display equation block: $$ ... $$
         if trimmed.starts_with("$$") {
             flush_para(&mut para, &mut blocks);
             if trimmed.len() > 4 && trimmed.ends_with("$$") {
@@ -344,14 +333,13 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             continue;
         }
 
-        // Markdown table: | col1 | col2 |
         if trimmed.starts_with('|') && trimmed.ends_with('|') && i + 1 < lines.len() {
             let sep = lines[i + 1].trim();
             if sep.starts_with('|') && sep.contains("---") {
                 flush_para(&mut para, &mut blocks);
                 let mut rows: Vec<Vec<String>> = Vec::new();
                 rows.push(parse_md_table_row(trimmed));
-                i += 2; // skip header + separator
+                i += 2;
                 while i < lines.len() {
                     let rline = lines[i].trim();
                     if rline.starts_with('|') && rline.ends_with('|') {
@@ -373,7 +361,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             continue;
         }
 
-        // Horizontal rule
         if is_hr_line(trimmed) {
             flush_para(&mut para, &mut blocks);
             blocks.push(make_block("divider", String::new(), false, 0, String::new(), String::new()));
@@ -381,7 +368,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             continue;
         }
 
-        // Headings: # .. ######
         let hashes = trimmed.chars().take_while(|&c| c == '#').count();
         if (1..=6).contains(&hashes) {
             let after = &trimmed[hashes..];
@@ -407,7 +393,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             }
         }
 
-        // Blockquote / Callout
         if trimmed.starts_with('>') {
             flush_para(&mut para, &mut blocks);
             let mut quote_lines = Vec::new();
@@ -428,7 +413,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             continue;
         }
 
-        // Bulleted or Todo list
         if let Some((depth, body)) = parse_bullet_line(line) {
             flush_para(&mut para, &mut blocks);
             if let Some((checked, task_body)) = parse_task_prefix(body) {
@@ -454,7 +438,6 @@ pub fn parse_markdown_to_blocks(md: &str) -> Vec<Block> {
             continue;
         }
 
-        // Numbered list
         if let Some((depth, body)) = parse_numbered_line(line) {
             flush_para(&mut para, &mut blocks);
             blocks.push(make_block(
@@ -547,7 +530,6 @@ fn parse_numbered_line(line: &str) -> Option<(i64, &str)> {
     }
 }
 
-/// Converts stored inline block HTML back to clean Markdown in Rust (tag-aware).
 pub fn inline_html_to_markdown(html: &str) -> String {
     if html.is_empty() {
         return String::new();
@@ -694,7 +676,6 @@ fn md_cell(text: &str) -> String {
         .to_string()
 }
 
-/// Serializes any Ennoia page (doc, database, or relation map) directly from SQLite to Markdown.
 pub fn render_page_markdown(conn: &Connection, page_id: &str) -> rusqlite::Result<Option<String>> {
     let Some(page) = db::get_page(conn, page_id)? else {
         return Ok(None);
@@ -894,7 +875,6 @@ pub fn render_page_markdown(conn: &Connection, page_id: &str) -> rusqlite::Resul
     Ok(Some(parts.join("\n\n") + "\n"))
 }
 
-/// Renders a standalone Notion-style HTML web document directly in Rust.
 pub fn render_page_standalone_html(conn: &Connection, page_id: &str) -> rusqlite::Result<Option<String>> {
     let Some(page) = db::get_page(conn, page_id)? else {
         return Ok(None);
@@ -1077,14 +1057,11 @@ fn sanitize_filename(raw: &str) -> String {
     }
 }
 
-/// Exports the entire non-trashed workspace directly from SQLite into a hierarchical
-/// Obsidian-compatible Markdown Vault directory on disk (100% native Rust I/O).
 pub fn export_workspace_vault(conn: &Connection, dest_dir: &Path) -> Result<VaultExportStats, String> {
     std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
     let all = db::list_pages(conn).map_err(|e| e.to_string())?;
     let by_id: HashMap<&str, &PageMeta> = all.iter().map(|p| (p.id.as_str(), p)).collect();
 
-    // Filter pages whose entire parent chain is non-trashed
     let is_visible = |p: &PageMeta| -> bool {
         if p.trashed {
             return false;

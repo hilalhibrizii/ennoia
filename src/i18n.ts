@@ -1,6 +1,3 @@
-// Lightweight multi-language (i18n) module for Ennoia.
-// Default language is English ("en"), with full Bahasa Indonesia ("id") support.
-
 export type Lang = "en" | "id";
 
 export const LANG_KEY = "ennoia.lang";
@@ -11,7 +8,7 @@ export const LANGUAGES: Array<{ id: Lang; label: string; native: string; flag: s
 ];
 
 const EN = {
-  // Sidebar & Navigation
+
   searchPlaceholder: "Search or ask…",
   home: "Home",
   newPage: "New page",
@@ -29,7 +26,6 @@ const EN = {
   untitled: "Untitled",
   saved: "Saved",
 
-  // Topbar & Editor
   share: "Share",
   outline: "Outline",
   backlinks: "Backlinks",
@@ -38,7 +34,6 @@ const EN = {
   fullWidth: "Full width",
   smallText: "Small text",
 
-  // Onboarding
   onbWelcome: "ἔννοια — Welcome",
   onbWelcomeSub: "Choose your language, default theme, and a short local profile to get started.",
   onbEditTitle: "Local Profile & Preferences",
@@ -59,12 +54,10 @@ const EN = {
   themeSystemName: "System",
   themeSystemDesc: "Follow device",
 
-  // Birthday Banner
   bdayTitle: "Happy Birthday",
   bdaySub: "Wishing you a year filled with brilliant ideas, good health, and meaningful breakthroughs.",
   close: "Close",
 
-  // Settings Modal Tabs & Sections
   setNavTitle: "Settings",
   setTabProfile: "Profile & Identity",
   setTabAppearance: "Appearance & Language",
@@ -137,7 +130,6 @@ const EN = {
   setGithubBtn: "GitHub Open Source",
   setVoiceBtn: "Open Voice English Practice",
 
-  // App Menu
   menuFromTemplate: "New page from template",
   menuSettings: "⚙️ Settings (Ctrl+,)",
   menuProfile: "👤 Profile, Birthday & Welcome Setup…",
@@ -160,7 +152,6 @@ const EN = {
   menuDarkStyles: "Dark Theme",
   menuAccent: "Accent",
 
-  // Mobile Sheet
   mOfflineSub: "Offline local mode · Tap to sign in Cloud",
   mOnlineSub: "Connected to Supabase Cloud",
   mSettings: "Settings",
@@ -173,7 +164,6 @@ const EN = {
   mNewMap: "New Relation Map",
   mOpenTrash: "Open Trash",
 
-  // Home greetings
   greetMorning: "Good morning",
   greetAfternoon: "Good afternoon",
   greetEvening: "Good evening",
@@ -183,7 +173,7 @@ const EN = {
 export type I18nKey = keyof typeof EN;
 
 const ID: Record<I18nKey, string> = {
-  // Sidebar & Navigation
+
   searchPlaceholder: "Cari atau tanya…",
   home: "Beranda",
   newPage: "Halaman baru",
@@ -201,7 +191,6 @@ const ID: Record<I18nKey, string> = {
   untitled: "Tanpa judul",
   saved: "Tersimpan",
 
-  // Topbar & Editor
   share: "Bagikan",
   outline: "Outline",
   backlinks: "Backlinks",
@@ -210,7 +199,6 @@ const ID: Record<I18nKey, string> = {
   fullWidth: "Lebar penuh",
   smallText: "Teks kecil",
 
-  // Onboarding
   onbWelcome: "ἔννοια — Selamat datang",
   onbWelcomeSub: "Pilih bahasa, tema default, dan identitas lokal singkat sebelum mulai.",
   onbEditTitle: "Profil & Preferensi Lokal",
@@ -231,12 +219,10 @@ const ID: Record<I18nKey, string> = {
   themeSystemName: "Sistem",
   themeSystemDesc: "Ikuti perangkat",
 
-  // Birthday Banner
   bdayTitle: "Selamat Ulang Tahun",
   bdaySub: "Semoga tahun ini penuh ide brilian, kesehatan, dan pencapaian hebat.",
   close: "Tutup",
 
-  // Settings Modal Tabs & Sections
   setNavTitle: "Pengaturan",
   setTabProfile: "Profil & Identitas",
   setTabAppearance: "Tampilan & Bahasa",
@@ -309,7 +295,6 @@ const ID: Record<I18nKey, string> = {
   setGithubBtn: "GitHub Open Source",
   setVoiceBtn: "Buka Latihan Voice English",
 
-  // App Menu
   menuFromTemplate: "Halaman baru dari templat",
   menuSettings: "⚙️ Pengaturan (Ctrl+,)",
   menuProfile: "👤 Profil, Ulang Tahun & Tema Awal…",
@@ -332,7 +317,6 @@ const ID: Record<I18nKey, string> = {
   menuDarkStyles: "Gaya Tema Gelap",
   menuAccent: "Aksen",
 
-  // Mobile Sheet
   mOfflineSub: "Mode lokal offline · Ketuk untuk masuk Cloud",
   mOnlineSub: "Terhubung ke Supabase Cloud",
   mSettings: "Pengaturan (Settings)",
@@ -345,7 +329,6 @@ const ID: Record<I18nKey, string> = {
   mNewMap: "Buat Peta Relasi baru",
   mOpenTrash: "Buka Sampah",
 
-  // Home greetings
   greetMorning: "Selamat pagi",
   greetAfternoon: "Selamat siang",
   greetEvening: "Selamat malam",

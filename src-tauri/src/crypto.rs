@@ -36,8 +36,6 @@ fn derive_key(passphrase: &str, salt: &[u8]) -> Result<[u8; KEY_LEN], String> {
     Ok(key)
 }
 
-/// Encrypts arbitrary UTF-8 plaintext (e.g. a JSON `SyncBundle` or note content) in native Rust
-/// using **AES-256-GCM** with a 256-bit key derived via **PBKDF2-HMAC-SHA256 (210,000 rounds)**.
 pub fn encrypt_payload(plaintext: &str, passphrase: &str) -> Result<EncryptedEnvelope, String> {
     let mut salt = [0u8; SALT_LEN];
     let mut nonce_bytes = [0u8; NONCE_LEN];
@@ -61,8 +59,6 @@ pub fn encrypt_payload(plaintext: &str, passphrase: &str) -> Result<EncryptedEnv
     })
 }
 
-/// Decrypts an `EncryptedEnvelope` back into verified UTF-8 plaintext using AES-256-GCM.
-/// Fails immediately if the passphrase is wrong or if a single bit of ciphertext was tampered with.
 pub fn decrypt_payload(envelope: &EncryptedEnvelope, passphrase: &str) -> Result<String, String> {
     if envelope.version != ENVELOPE_VERSION {
         return Err(format!("versi enkripsi tidak didukung: {}", envelope.version));
@@ -97,8 +93,6 @@ pub fn decrypt_payload(envelope: &EncryptedEnvelope, passphrase: &str) -> Result
     String::from_utf8(plain_bytes).map_err(|_| "hasil dekripsi bukan teks UTF-8 yang valid".to_string())
 }
 
-/// Compact single-string E2EE token (`ennoia-e2ee:v1:<base64-json>`) ideal for encrypting
-/// individual block contents or cloud sync payloads end-to-end before leaving the device.
 pub fn seal_compact(plaintext: &str, passphrase: &str) -> Result<String, String> {
     let env = encrypt_payload(plaintext, passphrase)?;
     let json = serde_json::to_vec(&env).map_err(|e| e.to_string())?;
@@ -136,7 +130,6 @@ mod tests {
         let opened = open_compact(&sealed, "kunci-kuat-2026").unwrap();
         assert_eq!(opened, secret);
 
-        // Wrong passphrase must fail authentication tag check
         assert!(open_compact(&sealed, "salah-sandi").is_err());
     }
 }

@@ -161,7 +161,6 @@ export async function syncWithCloud(
       remotePageUpdated.set(String(rp.id), Number(rp.updated_at ?? 0));
     }
 
-    // Skip pushing default untouched welcome seed pages if cloud already has real pages
     const localOnlySeed =
       rPages.length > 0 &&
       local.pages.length > 0 &&
@@ -211,7 +210,6 @@ export async function syncWithCloud(
       });
       pushedPages = pageRows.length;
 
-      // Replace blocks in cloud for updated pages cleanly
       const blocksToPush = local.blocks.filter((b) => pushPageIds.has(b.pageId));
       const existingRemoteBlockIds = new Set<string>();
       const localBlockIdsForPushed = new Set(blocksToPush.map((b) => b.id));
@@ -267,7 +265,6 @@ export async function syncWithCloud(
       });
       pushedBlocks = blockRows.length;
 
-      // Comments, Graph relations, map cards & configs
       onProgress?.({ phase: "Menyinkronkan komentar & peta Graph…", percent: 80 });
       await upsertChunks(
         "ennoia_page_comments",

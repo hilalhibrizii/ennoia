@@ -1,10 +1,8 @@
-// Pure helpers for the Voice English module (no DOM access at import time, unit-testable).
-
 export const GROQ_TTS_URL = "https://api.groq.com/openai/v1/audio/speech";
 export const GROQ_STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 export const TTS_MODEL = "canopylabs/orpheus-v1-english";
 export const STT_MODEL = "whisper-large-v3-turbo";
-/** Orpheus accepts at most 200 characters per request. */
+
 export const MAX_TTS_CHARS = 200;
 
 export const TTS_VOICES: Array<{ id: string; label: string }> = [
@@ -27,7 +25,6 @@ export interface PhraseCategory {
   items: Phrase[];
 }
 
-/** 30 kalimat emas + bridge/objection phrases for quick listening & speaking drills. */
 export const PHRASEBOOK: PhraseCategory[] = [
   {
     id: "opening",
@@ -105,7 +102,6 @@ export const PHRASEBOOK: PhraseCategory[] = [
   },
 ];
 
-/** Sentence terminators without breaking decimals (3.5) or initials like a.m. / e.g. */
 export function splitSentences(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split(/\n+/)) {
@@ -123,7 +119,6 @@ export function splitSentences(text: string): string[] {
   return out;
 }
 
-/** Splits text into request-sized chunks for Groq Orpheus (each <= max characters). */
 export function chunkForTts(text: string, max = MAX_TTS_CHARS): string[] {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return [];
@@ -167,7 +162,6 @@ export function chunkForTts(text: string, max = MAX_TTS_CHARS): string[] {
   return chunks;
 }
 
-/** Converts block HTML into plain text without a DOM (for Node tests and WebViews). */
 export function htmlToPlain(html: string): string {
   return html
     .replace(/<\s*br\s*\/?>/gi, "\n")
@@ -199,7 +193,6 @@ const ID_MARKERS = new Set([
   "ada", "tahu", "mau", "ingin", "lagi", "sini", "situ", "tersebut", "hal", "cara", "tiap",
 ]);
 
-/** True for English sentences; skips Indonesian text and "Artinya: ..." translation lines. */
 export function isEnglishSentence(text: string): boolean {
   const t = text.trim();
   if (!t || /^artinya\b/i.test(t)) return false;
@@ -222,7 +215,6 @@ export interface TextBlock {
 
 const SKIP_BLOCK_TYPES = new Set(["code", "divider", "image", "file", "map", "page", "date", "toggle", "toc"]);
 
-/** Extracts readable English sentences from page blocks (for "Dengarkan halaman ini"). */
 export function englishLinesFromBlocks(blocks: TextBlock[]): string[] {
   const lines: string[] = [];
   const seen = new Set<string>();
@@ -258,7 +250,7 @@ export function englishLinesFromBlocks(blocks: TextBlock[]): string[] {
 }
 
 export interface SpeechScore {
-  /** 0–100: how much of the target sentence was heard correctly. */
+
   score: number;
   matched: number;
   total: number;
@@ -270,7 +262,6 @@ function wordTokens(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9]+(?:'[a-z]+)?/g) ?? []).filter(Boolean);
 }
 
-/** Compares a spoken transcript against the target sentence using word-level LCS. */
 export function scoreSpeech(target: string, transcript: string): SpeechScore {
   const want = wordTokens(target);
   const heard = wordTokens(transcript);

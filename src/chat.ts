@@ -339,7 +339,6 @@ export class ChatPanel {
     this.host.toast(this.scope === "all" ? "Konteks: semua halaman" : "Konteks: halaman yang terbuka");
   }
 
-  /** Reloads the right chat history when the open page changes and refreshes labels. */
   refreshContext(): void {
     const pageId = this.host.getContext()?.id ?? null;
     if (pageId !== this.activePageId || (this.activeKey === storageKey(null) && pageId !== null)) {
@@ -580,8 +579,6 @@ export class ChatPanel {
     }
   }
 
-  // ---------------------------------------------------------------- history storage
-
   private loadStored(key: string): UiMessage[] {
     try {
       const raw = JSON.parse(localStorage.getItem(key) ?? "[]") as unknown;
@@ -625,7 +622,6 @@ export class ChatPanel {
   }
 }
 
-/** Used by the host to build the "all pages" context from page data. */
 export function allPagesContext(pages: PageContext[]): string {
   return buildAllPagesContext(pages);
 }

@@ -429,7 +429,6 @@ fn seed_default_relation_types(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Applies pending schema migrations tracked with PRAGMA user_version.
 pub fn init(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     migrate(conn)?;
@@ -472,7 +471,6 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Converts stored block HTML to plain text (used for search and context).
 pub fn html_to_text(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut chars = html.chars().peekable();
@@ -700,8 +698,6 @@ pub fn create_page(conn: &Connection, parent_id: Option<&str>) -> rusqlite::Resu
     })
 }
 
-// ------------------------------------------------------------------ sidebar sections
-
 pub fn list_sections(conn: &Connection) -> rusqlite::Result<Vec<SidebarSection>> {
     seed_default_section(conn)?;
     let mut stmt = conn.prepare(
@@ -790,7 +786,6 @@ pub fn set_page_section(conn: &Connection, id: &str, section_id: &str) -> rusqli
     Ok(changed > 0)
 }
 
-/// Creates a root page rendered as a database table (kind = "db").
 pub fn create_database_page(conn: &Connection) -> rusqlite::Result<Page> {
     let mut page = create_page(conn, None)?;
     conn.execute(
@@ -801,7 +796,6 @@ pub fn create_database_page(conn: &Connection) -> rusqlite::Result<Page> {
     Ok(page)
 }
 
-/// Creates a page rendered as an interactive relationship graph & free-form mapping canvas (kind = "map").
 pub fn create_map_page(conn: &Connection, parent_id: Option<&str>) -> rusqlite::Result<Page> {
     let mut page = create_page(conn, parent_id)?;
     conn.execute(
@@ -813,7 +807,6 @@ pub fn create_map_page(conn: &Connection, parent_id: Option<&str>) -> rusqlite::
     Ok(page)
 }
 
-/// Creates a row (child page) inside a database page with default properties.
 pub fn create_row(conn: &Connection, db_id: &str) -> rusqlite::Result<Option<Page>> {
     let Some(parent) = get_meta(conn, db_id)? else {
         return Ok(None);
@@ -842,7 +835,6 @@ pub fn set_row_props(conn: &Connection, id: &str, props: &RowProps) -> rusqlite:
     Ok(changed > 0)
 }
 
-/// Persists custom column names for a database page inside its own props.custom["__columns__"].
 pub fn set_db_columns(conn: &Connection, db_id: &str, columns: &[String]) -> rusqlite::Result<bool> {
     let Some(mut meta) = get_meta(conn, db_id)? else {
         return Ok(false);
@@ -918,7 +910,6 @@ pub fn trash_page(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Restores a page together with any trashed ancestors so it is reachable again.
 pub fn restore_page(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     let ts = now();
     let tx = conn.unchecked_transaction()?;
@@ -969,8 +960,6 @@ pub fn delete_page(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     tx.commit()
 }
 
-/// Moves a page under `new_parent` at `index` among its new siblings.
-/// Returns false when the page or target parent does not exist, or the move would create a cycle.
 pub fn move_page(conn: &Connection, id: &str, new_parent: Option<&str>, index: i64) -> rusqlite::Result<bool> {
     let Some(page) = get_meta(conn, id)? else {
         return Ok(false);
@@ -1077,13 +1066,10 @@ fn visible_pages(conn: &Connection) -> rusqlite::Result<Vec<PageMeta>> {
     Ok(visible)
 }
 
-/// Searches visible (not trashed) pages by title and block text. One hit per page.
 pub fn search_pages(conn: &Connection, query: &str) -> rusqlite::Result<Vec<SearchHit>> {
     let visible = visible_pages(conn)?;
     crate::search::search_workspace(conn, visible, query, 60)
 }
-
-// ------------------------------------------------------------------ versions
 
 fn snapshot_current(conn: &Connection, page_id: &str) -> rusqlite::Result<bool> {
     let Some(meta) = get_meta(conn, page_id)? else {
@@ -1117,7 +1103,6 @@ fn maybe_snapshot(conn: &Connection, page_id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Forces a version snapshot of the page's current state.
 pub fn snapshot_page(conn: &Connection, page_id: &str) -> rusqlite::Result<bool> {
     snapshot_current(conn, page_id)
 }
@@ -1139,7 +1124,6 @@ pub fn list_versions(conn: &Connection, page_id: &str) -> rusqlite::Result<Vec<V
     rows.collect()
 }
 
-/// Restores a page from a saved version. The current state is snapshotted first.
 pub fn restore_version(conn: &Connection, version_id: &str) -> rusqlite::Result<Option<Page>> {
     let row: Option<(String, String, String)> = conn
         .query_row(
@@ -1180,8 +1164,6 @@ pub fn save_blocks(conn: &Connection, page_id: &str, blocks: &[Block]) -> rusqli
     )?;
     tx.commit()
 }
-
-// ------------------------------------------------------------------ relations & visual mapping
 
 pub fn default_map_config(scope_id: &str, is_map_board: bool) -> MapConfig {
     MapConfig {
@@ -1386,8 +1368,7 @@ pub fn create_relation(
     }
     let sk = if source_kind == "card" { "card" } else { "page" };
     let tk = if target_kind == "card" { "card" } else { "page" };
-    // Page-to-page relations live in GLOBAL_SCOPE so they show up on the pages,
-    // the global graph, and any map page containing both pages.
+
     let eff_scope = if sk == "page" && tk == "page" {
         GLOBAL_SCOPE
     } else if scope_id.trim().is_empty() {
@@ -1477,7 +1458,6 @@ pub fn delete_relation(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     Ok(changed > 0)
 }
 
-/// Extracts `page://<id>` targets from inline block HTML.
 fn extract_inline_page_refs(html: &str) -> Vec<String> {
     let mut refs = Vec::new();
     let needle = "page://";
@@ -1497,7 +1477,6 @@ fn extract_inline_page_refs(html: &str) -> Vec<String> {
     refs
 }
 
-/// Scans non-trashed pages' blocks for `@mention` (`page://<id>`) and `/halaman` (`type = 'page'`) links.
 pub fn list_auto_links(conn: &Connection) -> rusqlite::Result<Vec<AutoLink>> {
     let visible = visible_pages(conn)?;
     let valid_ids: HashSet<String> = visible.into_iter().map(|p| p.id).collect();
@@ -1750,8 +1729,6 @@ fn escape_basic_html(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-/// Promotes a free-form mapping card into a full Notion page (or database row if parent is a `db`),
-/// preserving its exact canvas position and transferring all incoming & outgoing relationships.
 pub fn promote_map_card(
     conn: &Connection,
     card_id: &str,
@@ -2010,8 +1987,6 @@ fn seed_if_empty(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-// ------------------------------------------------------------------ page comments
-
 pub fn list_comments(conn: &Connection, page_id: &str) -> rusqlite::Result<Vec<PageComment>> {
     let mut stmt = conn.prepare(
         "SELECT id, page_id, author, body, resolved, created_at
@@ -2085,8 +2060,6 @@ pub fn delete_comment(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     let changed = conn.execute("DELETE FROM page_comments WHERE id = ?1", [id])?;
     Ok(changed > 0)
 }
-
-// ------------------------------------------------------------------ cloud sync bundle (Laptop <-> Android)
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -2365,7 +2338,6 @@ pub fn import_sync_bundle(
     let res = (|| -> rusqlite::Result<SyncImportStats> {
         let tx = conn.transaction()?;
 
-        // If this is a fresh device holding only the default seeded welcome pages and cloud has real pages, clear seed pages first
         if !bundle.pages.is_empty() {
             let local_titles: Vec<String> = {
                 let mut st = tx.prepare("SELECT title FROM pages")?;
@@ -2401,7 +2373,6 @@ pub fn import_sync_bundle(
             sections_merged += 1;
         }
 
-        // Track existing local page updated_at timestamps for Last-Write-Wins
         let mut local_updated: HashMap<String, i64> = HashMap::new();
         {
             let mut st = tx.prepare("SELECT id, updated_at FROM pages")?;
@@ -2459,7 +2430,6 @@ pub fn import_sync_bundle(
             }
         }
 
-        // Replace blocks for pages that won from cloud (eliminates stale/deleted blocks)
         let mut blocks_by_page: HashMap<&str, Vec<&SyncBlock>> = HashMap::new();
         for b in &bundle.blocks {
             blocks_by_page.entry(b.page_id.as_str()).or_default().push(b);
@@ -2504,7 +2474,6 @@ pub fn import_sync_bundle(
             }
         }
 
-        // Comments
         for c in &bundle.comments {
             tx.execute(
                 "INSERT INTO page_comments (id, page_id, author, body, resolved, created_at)
@@ -2516,7 +2485,6 @@ pub fn import_sync_bundle(
             )?;
         }
 
-        // Relation types
         for rt in &bundle.relation_types {
             tx.execute(
                 "INSERT INTO relation_types (id, name, category, direction, line_style, color, position, created_at)
@@ -2532,7 +2500,6 @@ pub fn import_sync_bundle(
             )?;
         }
 
-        // Relations
         let mut relations_merged = 0usize;
         for r in &bundle.relations {
             tx.execute(
@@ -2566,7 +2533,6 @@ pub fn import_sync_bundle(
             relations_merged += 1;
         }
 
-        // Map cards
         for c in &bundle.map_cards {
             tx.execute(
                 "INSERT INTO map_cards (id, scope_id, title, icon, note, status, color, x, y, width, created_at, updated_at)
@@ -2586,7 +2552,6 @@ pub fn import_sync_bundle(
             )?;
         }
 
-        // Map placements
         for pl in &bundle.map_placements {
             tx.execute(
                 "INSERT INTO map_placements (scope_id, node_id, x, y, pinned, updated_at)
@@ -2600,7 +2565,6 @@ pub fn import_sync_bundle(
             )?;
         }
 
-        // Map configs
         for cfg in &bundle.map_configs {
             tx.execute(
                 "INSERT INTO map_configs (scope_id, mode, model_filter, show_mentions, show_hierarchy)
@@ -2614,7 +2578,6 @@ pub fn import_sync_bundle(
             )?;
         }
 
-        // Clean any dangling parent_id or orphaned blocks/comments so FK integrity stays 100% clean
         tx.execute(
             "UPDATE pages SET parent_id = NULL WHERE parent_id IS NOT NULL AND parent_id NOT IN (SELECT id FROM pages)",
             [],
@@ -2767,7 +2730,7 @@ mod tests {
             [],
         )
         .unwrap();
-        // user_version stays 0, as with databases created before migrations existed
+
         init(&conn).unwrap();
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(version, 7);
@@ -2783,7 +2746,7 @@ mod tests {
             .query_row("SELECT plain FROM blocks WHERE id = 'b1'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(plain, "");
-        // saving recomputes plain text
+
         save_blocks(&conn, "p1", &page.blocks).unwrap();
         let plain: String = conn
             .query_row("SELECT plain FROM blocks WHERE page_id = 'p1'", [], |r| r.get(0))
@@ -2800,19 +2763,16 @@ mod tests {
         let c = create_page(&conn, None).unwrap();
         let root = list_pages(&conn).unwrap().into_iter().find(|p| p.parent_id.is_none()).unwrap();
 
-        // move c before root's first position (index 0)
         assert!(move_page(&conn, &c.meta.id, None, 0).unwrap());
         let roots: Vec<String> = list_pages(&conn).unwrap().into_iter().filter(|p| p.parent_id.is_none()).map(|p| p.id).collect();
         assert_eq!(roots[0], c.meta.id);
 
-        // move a into root as its last child
         assert!(move_page(&conn, &a.meta.id, Some(&root.id), 99).unwrap());
         let a_meta = list_pages(&conn).unwrap().into_iter().find(|p| p.id == a.meta.id).unwrap();
         assert_eq!(a_meta.parent_id.as_deref(), Some(root.id.as_str()));
         let children: Vec<String> = list_pages(&conn).unwrap().into_iter().filter(|p| p.parent_id.as_deref() == Some(root.id.as_str())).map(|p| p.id).collect();
         assert_eq!(children.last().map(String::as_str), Some(a.meta.id.as_str()));
 
-        // cycles rejected; reordering among roots is allowed
         assert!(!move_page(&conn, &root.id, Some(&a.meta.id), 0).unwrap());
         assert!(move_page(&conn, &root.id, None, 0).unwrap());
         assert!(!move_page(&conn, &b.meta.id, Some(&b.meta.id), 0).unwrap());
@@ -2853,13 +2813,13 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         init(&conn).unwrap();
         let page = create_page(&conn, None).unwrap();
-        // first save creates the initial snapshot of the empty page
+
         save_blocks(&conn, &page.meta.id, &[blk("paragraph", "Versi satu")]).unwrap();
         assert_eq!(list_versions(&conn, &page.meta.id).unwrap().len(), 1);
-        // second save within the interval does not add another snapshot
+
         save_blocks(&conn, &page.meta.id, &[blk("paragraph", "Versi dua")]).unwrap();
         assert_eq!(list_versions(&conn, &page.meta.id).unwrap().len(), 1);
-        // forced snapshot captures "Versi dua"
+
         assert!(snapshot_page(&conn, &page.meta.id).unwrap());
         let versions = list_versions(&conn, &page.meta.id).unwrap();
         assert_eq!(versions.len(), 2);
@@ -2867,11 +2827,10 @@ mod tests {
         assert_eq!(latest.block_count, 1);
         let restored = restore_version(&conn, &latest.id).unwrap().unwrap();
         assert_eq!(restored.blocks[0].content, "Versi dua");
-        // restoring created a snapshot of the previous state; total grows by one
+
         assert_eq!(list_versions(&conn, &page.meta.id).unwrap().len(), 3);
         assert!(restore_version(&conn, "missing").unwrap().is_none());
 
-        // deleting the page cascades to versions
         delete_page(&conn, &page.meta.id).unwrap();
         let count: i64 = conn
             .query_row("SELECT COUNT(*) FROM page_versions WHERE page_id = ?1", [&page.meta.id], |r| r.get(0))
@@ -2922,13 +2881,11 @@ mod tests {
             Some(r#"["Estimasi jam","Level"]"#)
         );
 
-        // only database pages accept rows
         let doc = create_page(&conn, None).unwrap();
         assert!(create_row(&conn, &doc.meta.id).unwrap().is_none());
         assert!(create_row(&conn, "missing").unwrap().is_none());
         assert!(!set_row_props(&conn, "missing", &next).unwrap());
 
-        // deleting the database removes its rows
         delete_page(&conn, &db.meta.id).unwrap();
         assert!(get_page(&conn, &row.meta.id).unwrap().is_none());
     }
@@ -2974,7 +2931,6 @@ mod tests {
         assert!(types.iter().any(|t| t.category == "pembelajaran"));
         assert!(types.iter().any(|t| t.category == "project"));
 
-        // Custom continuity model without restrictions
         let custom = upsert_relation_type(
             &conn,
             None,
@@ -3007,7 +2963,6 @@ mod tests {
         rename_page(&conn, &p1.meta.id, "Auth Service").unwrap();
         rename_page(&conn, &p2.meta.id, "User Dashboard").unwrap();
 
-        // Mention link in block HTML -> auto-detected backlink
         save_blocks(
             &conn,
             &p2.meta.id,
@@ -3031,9 +2986,9 @@ mod tests {
         )
         .unwrap()
         .unwrap();
-        // Page-to-page relations automatically elevate to global scope
+
         assert_eq!(rel.scope_id, GLOBAL_SCOPE);
-        // Self-loop rejected
+
         assert!(create_relation(&conn, GLOBAL_SCOPE, &p1.meta.id, "page", &p1.meta.id, "page", "", "", "").unwrap().is_none());
 
         let flipped = update_relation(&conn, &rel.id, &custom.id, "Membutuhkan JWT", "both", true)
@@ -3051,7 +3006,6 @@ mod tests {
             .iter()
             .any(|l| l.source_id == p2.meta.id && l.target_id == p1.meta.id && l.kind == "mention"));
 
-        // Deleting a page removes its relations cleanly
         delete_page(&conn, &p2.meta.id).unwrap();
         assert!(list_page_relations(&conn, &p1.meta.id).unwrap().relations.is_empty());
         assert!(delete_relation_type(&conn, &custom.id).unwrap());
@@ -3113,7 +3067,6 @@ mod tests {
         assert_eq!(snap.cards.len(), 1);
         assert!(snap.relations.iter().any(|r| r.id == card_rel.id));
 
-        // Promote the free-form card into a real Notion page and verify placement + relation transfer!
         let promoted = promote_map_card(&conn, &card.id, None).unwrap().unwrap();
         assert_eq!(promoted.meta.title, "Fitur Notifikasi");
         assert_eq!(promoted.meta.icon, "🔔");
@@ -3143,7 +3096,7 @@ mod tests {
         let secs = list_sections(&conn).unwrap();
         assert_eq!(secs.len(), 1);
         assert_eq!(secs[0].name, "Pribadi");
-        // Cannot delete the last remaining section
+
         assert!(!delete_section(&conn, &secs[0].id).unwrap());
 
         let proj = create_section(&conn, "Project 2026").unwrap();
@@ -3156,7 +3109,6 @@ mod tests {
         let loaded = get_page(&conn, &page.meta.id).unwrap().unwrap();
         assert_eq!(loaded.meta.section_id, proj.id);
 
-        // Deleting section moves its pages safely back to the remaining section
         assert!(delete_section(&conn, &proj.id).unwrap());
         let after = get_page(&conn, &page.meta.id).unwrap().unwrap();
         assert_eq!(after.meta.section_id, secs[0].id);
@@ -3202,7 +3154,6 @@ mod tests {
         let bundle = export_sync_bundle(&src).unwrap();
         assert!(bundle.pages.iter().any(|p| p.id == page.meta.id));
 
-        // Import into fresh Android-like database replaces seeded pages cleanly
         let mut dst = mem();
         let stats = import_sync_bundle(&mut dst, bundle.clone(), false).unwrap();
         assert!(stats.pages_merged >= 1);
@@ -3211,9 +3162,8 @@ mod tests {
         assert_eq!(loaded.blocks.len(), 1);
         assert_eq!(loaded.blocks[0].content, "Isi dari laptop");
 
-        // Newer local edit on dst is NOT overwritten by older bundle
         rename_page(&dst, &page.meta.id, "Catatan Lebih Baru di HP").unwrap();
-        // Force dst updated_at strictly greater than bundle
+
         dst.execute("UPDATE pages SET updated_at = updated_at + 5000 WHERE id = ?1", [&page.meta.id]).unwrap();
         let _ = import_sync_bundle(&mut dst, bundle, false).unwrap();
         let still_new = get_page(&dst, &page.meta.id).unwrap().unwrap();

@@ -916,8 +916,6 @@ const peekBlocksEl = $("#peek-blocks");
 const peekTailEl = $("#peek-tail");
 const shortcutsModalEl = $("#shortcuts-modal");
 
-// ------------------------------------------------------------------ state
-
 let pages: PageMeta[] = [];
 let sections: SidebarSection[] = [{ id: "pribadi", name: "Pribadi", position: 1, collapsed: false }];
 let current: Page | null = null;
@@ -1012,8 +1010,6 @@ function sortPages(list: PageMeta[]): PageMeta[] {
 function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Tanpa judul";
 }
-
-// ------------------------------------------------------------------ toast & theme
 
 let toastTimer: number | null = null;
 function toast(message: string): void {
@@ -1137,8 +1133,6 @@ sidebarExpandBtn.addEventListener("click", () => {
   applySidebarCollapsed();
 });
 
-// ------------------------------------------------------------------ saving
-
 let pendingBlocks = false;
 let pendingTitle = false;
 let saveTimer: number | null = null;
@@ -1222,8 +1216,6 @@ function updateWordCount(): void {
   wordCountEl.textContent = `${editor.wordCount()} kata`;
 }
 
-// ------------------------------------------------------------------ database view
-
 function rowStatus(row: PageMeta): string {
   return normalizeStatus(row.props?.status);
 }
@@ -1266,7 +1258,6 @@ function dbRowData(row: PageMeta): { title: string; status: string; priority: st
   return { title: row.title, status: rowStatus(row), priority: rowPriority(row), note: rowNote(row) };
 }
 
-/** Synthetic bullet blocks so AI context and search-like summaries include database rows. */
 function dbBlocks(db: PageMeta): Block[] {
   return visibleRows(db.id).map((row) => {
     const note = rowNote(row).trim();
@@ -1802,7 +1793,7 @@ function renderDbView(): void {
       all.length === 0
         ? "Belum ada baris. Klik “＋ Baris baru” untuk menambahkan baris pertama ke database ini."
         : "Tidak ada baris yang cocok dengan filter ini.";
-    // Bottom Notion-style Calculate / Summary footer
+
     if (rows.length > 0) {
       const done = rows.filter((r) => rowStatus(r) === "selesai").length;
       const inProg = rows.filter((r) => rowStatus(r) === "jalan").length;
@@ -1985,7 +1976,6 @@ dbAddPropBtn.addEventListener("click", () => {
   }
 });
 
-// Flexible Database Column Manager (Show/Hide, Reorder, Row Density, Reset)
 function renderDbColsPop(): void {
   if (!current || current.kind !== "db") return;
   const customCols = dbCustomCols(current);
@@ -2097,7 +2087,6 @@ dbColsPopEl.addEventListener("click", (e) => {
   }
 });
 
-// Live Drag-to-Resize any Database Column Header (plus double-click to reset)
 let dbColResizeState: { dbId: string; colKey: string; startX: number; startW: number; th: HTMLElement } | null = null;
 
 dbTheadEl.addEventListener("mousedown", (e) => {
@@ -2134,7 +2123,7 @@ window.addEventListener("mousemove", (e) => {
   const nextW = Math.round(Math.max(84, Math.min(720, dbColResizeState.startW + (e.clientX - dbColResizeState.startX))));
   dbColResizeState.th.style.width = `${nextW}px`;
   dbColResizeState.th.style.minWidth = `${nextW}px`;
-  // Mirror width on column cells smoothly during drag
+
   const colIdx = Array.from(dbColResizeState.th.parentElement?.children ?? []).indexOf(dbColResizeState.th);
   if (colIdx >= 0) {
     for (const tr of Array.from(dbRowsEl.querySelectorAll<HTMLTableRowElement>("tr.db-row"))) {
@@ -2304,7 +2293,6 @@ dbView.addEventListener("click", (e) => {
   }
 });
 
-// Kanban drag & drop across status columns
 let dragKbRowId: string | null = null;
 dbKanbanEl.addEventListener("dragstart", (e) => {
   const card = (e.target as HTMLElement).closest<HTMLElement>(".kb-card[data-kb-row]");
@@ -2391,8 +2379,6 @@ async function createMapPage(parentId: string | null = null): Promise<void> {
     toast("Gagal membuat halaman peta relasi");
   }
 }
-
-// ------------------------------------------------------------------ graph & mapping views
 
 let pageMapView: RelationMapView | null = null;
 let globalMapView: RelationMapView | null = null;
@@ -2769,8 +2755,6 @@ function currentMapBlocksSync(): Block[] {
   return out;
 }
 
-// ------------------------------------------------------------------ editor host helpers
-
 function extFromFile(file: File): string {
   const fromName = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
   if (fromName) return fromName === "jpeg" ? "jpg" : fromName;
@@ -2844,8 +2828,6 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-// ------------------------------------------------------------------ live inline database embeds (Notion-style)
-
 interface InlineDbState {
   searchOpen: boolean;
   query: string;
@@ -2886,7 +2868,6 @@ function renderInlineDatabase(dbPage: PageMeta, container: HTMLElement): void {
   const locked = dbPage.locked;
   const dis = locked ? " disabled" : "";
 
-  // Choose clean Notion columns: Title + Status + Custom columns (or Prioritas/Catatan if none) + Tanggal target if used
   const displayCols: Array<{ kind: "custom" | "priority" | "due" | "note"; key: string; label: string }> = [];
   if (customCols.length > 0) {
     for (const c of customCols.slice(0, 4)) {
@@ -3205,8 +3186,6 @@ const editor = new Editor(blocksEl, {
   renderInlineDb: (dbPage, box) => renderInlineDatabase(dbPage, box),
 });
 wireInlineDbEvents(blocksEl);
-
-// ------------------------------------------------------------------ side peek (Notion-style split drawer)
 
 let peekPendingBlocks = false;
 let peekPendingTitle = false;
@@ -3669,7 +3648,6 @@ peekTailEl.addEventListener("click", () => {
   if (peekPage && !peekPage.locked) peekEditor.addParagraphAtEnd();
 });
 
-// Resizable Side Peek (Notion Overlay Drawer inside #main) & Sidebar edge drags
 const mainEl = $("#main");
 const savedPeekW = Number(localStorage.getItem("ennoia.peekWidth") || 0);
 if (savedPeekW >= 320 && savedPeekW <= 1600) sidePeekEl.style.width = `${savedPeekW}px`;
@@ -3731,7 +3709,6 @@ window.addEventListener("mouseup", () => {
   }
 });
 
-// Shortcuts modal
 function toggleShortcutsModal(force?: boolean): void {
   const show = force !== undefined ? force : shortcutsModalEl.hidden;
   shortcutsModalEl.hidden = !show;
@@ -3740,8 +3717,6 @@ $("#shortcuts-close").addEventListener("click", () => toggleShortcutsModal(false
 shortcutsModalEl.addEventListener("click", (e) => {
   if (e.target === shortcutsModalEl) toggleShortcutsModal(false);
 });
-
-// ------------------------------------------------------------------ Page Style (Aa) & Automatic Outline
 
 interface PageStylePrefs {
   font: "sans" | "serif" | "mono";
@@ -3917,8 +3892,6 @@ outlineBoxEl.addEventListener("click", (e) => {
   blockEl?.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
-// ------------------------------------------------------------------ Library View (Notion Recents/Favorites/All)
-
 function pageSourceLabel(page: PageMeta, byId: Map<string, PageMeta>): string {
   if (page.parentId) {
     const parent = byId.get(page.parentId);
@@ -4024,8 +3997,6 @@ async function openLibrary(opts: { fromHistory?: boolean } = {}): Promise<void> 
   if (!opts.fromHistory) pushHistory(NAV_LIBRARY);
   updateNavButtons();
 }
-
-// ------------------------------------------------------------------ Notion Home View, Tabs, Page More Menu & Empty Starter
 
 function greetingId(): string {
   const h = new Date().getHours();
@@ -4183,7 +4154,6 @@ homeViewEl.addEventListener("click", (e) => {
   }
 });
 
-// Top Tab Bar (exact Notion desktop tabs)
 function currentTabKey(): string | null {
   if (homeOpen) return NAV_HOME;
   if (libraryOpen) return NAV_LIBRARY;
@@ -4201,7 +4171,7 @@ function ensureTab(key: string): void {
 
 function renderTabBar(): void {
   const activeKey = currentTabKey();
-  // Prune trashed/deleted page tabs
+
   openTabs = openTabs.filter((k) => {
     if (k === NAV_HOME || k === NAV_LIBRARY || k === NAV_GLOBAL_GRAPH) return true;
     const meta = pages.find((p) => p.id === k);
@@ -4271,7 +4241,6 @@ tabsStripEl.addEventListener("click", (e) => {
 
 tabNewBtn.addEventListener("click", () => void newPageAndOpen());
 
-// Notion Page Action Menu (⋯ on topbar right)
 function closePageMoreMenu(): void {
   pageMoreOpen = false;
   pageMoreMenuEl.hidden = true;
@@ -4383,8 +4352,6 @@ nmListEl.addEventListener("click", (e) => {
   else if (act === "trash") void trashPage(current.id);
 });
 
-// ------------------------------------------------------------------ Share / Publish, Comments, Move To, Template Gallery
-
 function closeSharePopover(): void {
   sharePopOpen = false;
   sharePopoverEl.hidden = true;
@@ -4475,7 +4442,6 @@ async function exportCurrentHtml(): Promise<void> {
   }
 }
 
-// Page header hover actions (🙂 Ubah ikon · 🖼️ Sampul · 💬 Komentar)
 pageHoverBarEl.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-ph-act]");
   const act = btn?.dataset.phAct;
@@ -4489,7 +4455,6 @@ pageHoverBarEl.addEventListener("click", (e) => {
   }
 });
 
-// Persistent Page Discussions / Comments (Main Page & Side Peek)
 function renderCommentsBox(host: HTMLElement, pageId: string, list: PageComment[], isPeek: boolean): void {
   const show = isPeek || pageCommentsOpen || list.length > 0;
   host.hidden = !show;
@@ -4606,7 +4571,6 @@ function wireCommentsHost(host: HTMLElement, isPeek: boolean): void {
 wireCommentsHost(pageCommentsEl, false);
 wireCommentsHost(peekCommentsEl, true);
 
-// Move To Modal (Ctrl+Shift+P)
 function closeMoveModal(): void {
   moveModalEl.hidden = true;
 }
@@ -4708,7 +4672,6 @@ moveModalEl.addEventListener("click", (e) => {
   }
 });
 
-// Template Gallery Modal
 function closeTplModal(): void {
   tplModalEl.hidden = true;
 }
@@ -4764,7 +4727,6 @@ tplModalEl.addEventListener("click", (e) => {
   }
 });
 
-// Sidebar Customize Popover & Upcoming Events toggle
 function closeCustomizePop(): void {
   customizePopOpen = false;
   sideCustomizePopEl.hidden = true;
@@ -4810,7 +4772,6 @@ upcomingListEl.addEventListener("click", (e) => {
   }
 });
 
-// Empty Page Starter ("Mulai dengan" pills at bottom of blank page, just like Notion)
 function updateEmptyStarter(): void {
   const page = current;
   if (!page || page.kind === "db" || page.kind === "map" || pageTab !== "content" || page.locked) {
@@ -4835,7 +4796,6 @@ emptyStarterEl.addEventListener("click", (e) => {
   else if (act === "import") void importMarkdown();
 });
 
-// Sidebar & floating extra triggers
 $("#side-compose-btn").addEventListener("click", () => void newPageAndOpen());
 $("#side-top-graph").addEventListener("click", () => void openGlobalGraph({ focusPageId: current?.id ?? null }));
 $("#side-quick-graph").addEventListener("click", () => void openGlobalGraph({ focusPageId: current?.id ?? null }));
@@ -4880,8 +4840,6 @@ libRowsEl.addEventListener("click", (e) => {
     else void openPage(openEl.dataset.libOpen);
   }
 });
-
-// ------------------------------------------------------------------ Floating Quick Switcher (Ctrl+K / Ctrl+P)
 
 interface QuickEntry {
   kind: "page" | "cmd";
@@ -5074,8 +5032,6 @@ const voice = new VoicePanel(
   sideVoiceBtn,
 );
 
-// ------------------------------------------------------------------ sidebar
-
 function rowHtml(
   page: PageMeta,
   level: number,
@@ -5184,7 +5140,6 @@ function renderSidebar(): void {
     treeWrap.hidden = false;
     searchResults.hidden = true;
 
-    // Upcoming events (database rows with Tanggal target, not completed)
     const upcoming = visible
       .filter((p) => {
         const d = rowDueDate(p).slice(0, 10);
@@ -5288,7 +5243,6 @@ async function onSidebarClick(e: MouseEvent): Promise<void> {
   const target = e.target as HTMLElement;
   if (target.closest(".tree-rename-input")) return;
 
-  // Sidebar section controls
   if (target.closest("[data-sec-new]")) {
     try {
       const created = await api.createSection("Grup baru");
@@ -5535,8 +5489,6 @@ sidebar.addEventListener("dblclick", (e) => {
   startSidebarRename(row.dataset.id, row);
 });
 
-// ------------------------------------------------------------------ sidebar search
-
 async function runSearch(q: string): Promise<void> {
   const token = ++searchSeq;
   try {
@@ -5588,8 +5540,6 @@ trashToggle.addEventListener("click", () => {
   trashOpen = !trashOpen;
   renderSidebar();
 });
-
-// ------------------------------------------------------------------ sidebar drag & drop + context menu
 
 let dragPageId: string | null = null;
 let dropPage: { targetId: string | null; where: "before" | "after" | "inside"; sectionId?: string } | null = null;
@@ -5760,8 +5710,6 @@ async function performPageDrop(
     toast("Gagal memindahkan halaman");
   }
 }
-
-// ------------------------------------------------------------------ page context menu
 
 let ctxPageId: string | null = null;
 let ctxSiblingIndex = -1;
@@ -5974,8 +5922,6 @@ async function duplicatePage(id: string): Promise<void> {
   }
 }
 
-// ------------------------------------------------------------------ navigation
-
 function pushHistory(id: string): void {
   if (navHistory[navIndex] === id) return;
   navHistory = navHistory.slice(0, navIndex + 1);
@@ -6035,8 +5981,6 @@ async function goForward(): Promise<void> {
 
 navBackBtn.addEventListener("click", () => void goBack());
 navFwdBtn.addEventListener("click", () => void goForward());
-
-// ------------------------------------------------------------------ page actions
 
 function setPageChrome(visible: boolean): void {
   favToggle.hidden = !visible;
@@ -6137,7 +6081,7 @@ function showPage(page: Page, focusTitle: boolean, push = true): void {
           : "table";
     dbSearchQuery = "";
     dbSearchEl.value = "";
-    // Auto-jump calendar month to earliest upcoming dueDate if any
+
     const firstDated = visibleRows(page.id)
       .map((r) => rowDueDate(r).slice(0, 10))
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
@@ -6386,8 +6330,6 @@ async function handlePurge(id: string): Promise<void> {
   }
 }
 
-// ------------------------------------------------------------------ page header
-
 function autoGrowTitle(): void {
   titleEl.style.height = "auto";
   titleEl.style.height = `${titleEl.scrollHeight}px`;
@@ -6466,8 +6408,6 @@ trashPageBtn.addEventListener("click", () => {
   if (current) void trashPage(current.id);
 });
 
-// ------------------------------------------------------------------ cover
-
 async function pickCover(): Promise<void> {
   const page = current;
   if (!page) return;
@@ -6513,8 +6453,6 @@ pageCover.addEventListener("click", (e) => {
   else if (btn.dataset.coverAct === "remove") void removeCover();
 });
 
-// ------------------------------------------------------------------ lock
-
 lockToggle.addEventListener("click", async () => {
   const page = current;
   if (!page) return;
@@ -6536,8 +6474,6 @@ lockToggle.addEventListener("click", async () => {
     toast("Gagal mengubah kunci halaman");
   }
 });
-
-// ------------------------------------------------------------------ history panel
 
 function formatWhen(ts: number): string {
   const d = new Date(ts);
@@ -6640,8 +6576,6 @@ historyList.addEventListener("click", (e) => {
   })();
 });
 
-// ------------------------------------------------------------------ page relations & backlinks panel
-
 let relQuickNewTypeOpen = false;
 let relBadgeToken = 0;
 
@@ -6710,7 +6644,6 @@ async function renderRelPanel(): Promise<void> {
     pages.filter((p) => p.id !== page.id && isPageVisible(pages, p)),
   );
 
-  // Grouped type options
   const grouped = new Map<string, RelationType[]>();
   for (const t of data.relationTypes) {
     const cat = t.category || "kustom";
@@ -6972,8 +6905,6 @@ relPanelBodyEl.addEventListener("submit", (e) => {
   }
 });
 
-// ------------------------------------------------------------------ find & replace
-
 function openFind(): void {
   if (!current || current.kind === "db" || current.kind === "map" || pageTab === "graph") return;
   findPanel.hidden = false;
@@ -7027,8 +6958,6 @@ replaceAllBtn.addEventListener("click", () => {
   toast(n === 0 ? "Tidak ada teks yang diganti" : `${n} teks diganti`);
 });
 $("#find-close").addEventListener("click", closeFind);
-
-// ------------------------------------------------------------------ app menu (templates, markdown, backup)
 
 function renderAppMenu(): void {
   const modeLabel = (id: ThemeMode) =>
@@ -7129,7 +7058,7 @@ function openAppMenu(): void {
   const height = appMenu.offsetHeight;
   let left = rect.left;
   if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
-  // Open upward when anchored to bottom workspace bar
+
   let top = rect.top > window.innerHeight / 2 ? rect.top - height - 8 : rect.bottom + 6;
   if (top < 8) top = 8;
   if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - height - 8);
@@ -7471,8 +7400,6 @@ async function restoreDb(): Promise<void> {
   }
 }
 
-// ------------------------------------------------------------------ new page buttons
-
 async function newPageAndOpen(): Promise<void> {
   const page = await createPage(null);
   if (page) showPage(page, true);
@@ -7481,8 +7408,6 @@ async function newPageAndOpen(): Promise<void> {
 
 newPageBtn.addEventListener("click", () => void newPageAndOpen());
 emptyNew.addEventListener("click", () => void newPageAndOpen());
-
-// ------------------------------------------------------------------ emoji picker
 
 function renderEmojiPicker(): void {
   emojiPicker.innerHTML =
@@ -7519,8 +7444,6 @@ emojiPicker.addEventListener("click", async (e) => {
   }
 });
 
-// ------------------------------------------------------------------ misc wiring
-
 pageTail.addEventListener("click", () => {
   if (current && current.kind !== "db" && current.kind !== "map" && pageTab === "content") editor.addParagraphAtEnd();
 });
@@ -7544,7 +7467,6 @@ document.addEventListener("keydown", (e) => {
   const target = e.target as HTMLElement | null;
   const inTextField = !!target?.closest?.("input, textarea, [contenteditable='true']");
 
-  // Quick step between sibling database rows inside Side Peek (Alt+↑ / Alt+↓)
   if (e.altKey && !mod && peekPage && !sidePeekEl.hidden) {
     if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -7558,7 +7480,6 @@ document.addEventListener("keydown", (e) => {
     }
   }
 
-  // Confirm or cancel Trash "Yakin?" directly with Enter / Escape
   if (pendingDelete && pendingDelete.until > Date.now() && !inTextField) {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -7625,7 +7546,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // F2: Quick inline rename of active page in sidebar
   if (e.key === "F2" && !mod && !e.altKey && !inTextField && current && !renamingPageId) {
     e.preventDefault();
     if (sideCollapsed) {
@@ -7637,7 +7557,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Alt+Left / Alt+Right: Back / Forward
   if (e.altKey && !mod) {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
@@ -7654,7 +7573,6 @@ document.addEventListener("keydown", (e) => {
 
   if (!mod || e.altKey) return;
 
-  // Ctrl+, : Open Settings (standard desktop shortcut)
   if (e.key === "," && !e.shiftKey) {
     e.preventDefault();
     if (!settingsModalEl.hidden) closeSettings();
@@ -7662,7 +7580,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Ctrl+\ : Toggle sidebar (Notion standard)
   if (e.key === "\\" && !e.shiftKey) {
     e.preventDefault();
     sideCollapsed = !sideCollapsed;
@@ -7671,21 +7588,18 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Ctrl+Shift+L : Toggle light/dark theme (Notion standard)
   if (key === "l" && e.shiftKey) {
     e.preventDefault();
     setThemeMode(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     return;
   }
 
-  // Ctrl+Shift+P : Move current page to another group/page (Notion standard)
   if (key === "p" && e.shiftKey && current) {
     e.preventDefault();
     openMoveModal();
     return;
   }
 
-  // Ctrl+L : Copy current page link (Notion standard)
   if (key === "l" && !e.shiftKey && current) {
     e.preventDefault();
     void copyText(`ennoia://page/${current.id}`).then((ok) => {
@@ -7694,7 +7608,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Ctrl+[ / Ctrl+] : Back / Forward (Notion standard)
   if (e.key === "[" && !e.shiftKey) {
     e.preventDefault();
     void goBack();
@@ -7706,14 +7619,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Ctrl+/ : Shortcuts reference modal
   if (e.key === "/" && !e.shiftKey) {
     e.preventDefault();
     toggleShortcutsModal();
     return;
   }
 
-  // Ctrl+Shift+P : Close Side Peek (or open first child in Side Peek)
   if (key === "p" && e.shiftKey) {
     e.preventDefault();
     if (!sidePeekEl.hidden) {
@@ -7764,7 +7675,7 @@ document.addEventListener("keydown", (e) => {
     openFind();
     return;
   }
-  // Ctrl+K / Ctrl+P : Floating Notion Quick Switcher / Command Palette
+
   if ((key === "k" || key === "p") && !e.shiftKey) {
     e.preventDefault();
     if (!quickModalEl.hidden) closeQuickSwitcher();
@@ -7786,8 +7697,6 @@ document.addEventListener("visibilitychange", () => {
     void globalMapView?.flushPlacements();
   }
 });
-
-// ------------------------------------------------------------------ Cloud Account, Sync (Laptop <-> Android) & Dedicated Android Mobile Shell
 
 const syncBtn = $<HTMLButtonElement>("#sync-btn");
 const syncBtnLabelEl = $("#sync-btn-label");
@@ -7877,7 +7786,7 @@ interface QuickTodoItem {
 interface HabitItem {
   id: string;
   name: string;
-  days: boolean[]; // 7 days Mon..Sun
+  days: boolean[];
 }
 
 interface FlashcardItem {
@@ -7891,7 +7800,7 @@ interface FlashcardItem {
 interface CountdownItem {
   id: string;
   title: string;
-  date: string; // YYYY-MM-DD
+  date: string;
 }
 
 function loadEnabledWidgets(): MobileWidgetId[] {
@@ -8457,7 +8366,6 @@ function renderMobileHub(): void {
       ? sections
       : [{ id: "pribadi", name: "Pribadi", position: 1, collapsed: false }];
 
-  // Sync top avatar & indicator dots
   mobileAvatarDotEl.hidden = !cloudUser;
   mobileAvatarDotEl.classList.toggle("syncing", cloudSyncing);
   mobileCloudDotEl.hidden = !cloudUser && !cloudSyncing;
@@ -8581,7 +8489,6 @@ function renderMobileHub(): void {
   mobileHubScrollEl.innerHTML = recentsHtml + widgetsHtml + favHtml + sectionsHtml + footerHtml;
 }
 
-// Mobile Hub Top Pill Navigation
 mobileHubEl.querySelector(".m-nav-pills")?.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-mtab]");
   if (!btn) return;
@@ -8602,7 +8509,6 @@ mobileHubEl.querySelector(".m-nav-pills")?.addEventListener("click", (e) => {
 
 mobileAvatarBtn.addEventListener("click", () => openMobileWorkspaceSheet());
 
-// Mobile Hub Content Clicks
 mobileHubScrollEl.addEventListener("click", (e) => {
   const t = e.target as HTMLElement;
 
@@ -8862,7 +8768,6 @@ mobileHubScrollEl.addEventListener("input", (e) => {
   }
 });
 
-// Mobile Bottom Thumb Dock
 function openMobileSearch(): void {
   mobileSearchSheetEl.hidden = false;
   mobileSearchInputEl.value = "";
@@ -8979,7 +8884,6 @@ mobileSearchBodyEl.addEventListener("click", (e) => {
   void openPage(id);
 });
 
-// Mobile Bottom Sheets (Page Actions, Workspace/Theme, Section, Trash)
 function closeMobileSheet(): void {
   mobileActionSheetEl.hidden = true;
   mSheetKind = null;
@@ -9213,7 +9117,6 @@ mobileSheetBodyEl.addEventListener("submit", (e) => {
   })();
 });
 
-// Topbar Back Button on Mobile (returns cleanly to Hub)
 mobileMenuBtn.addEventListener("click", () => {
   if (isMobileViewport()) {
     void flushSave();
@@ -9227,7 +9130,6 @@ mobileMenuBtn.addEventListener("click", () => {
 
 mobileBackdropEl.addEventListener("click", () => setMobileSidebarOpen(false));
 
-// Native Android hardware/gesture Back Button handler
 (window as unknown as { __ennoiaHandleBack?: () => boolean }).__ennoiaHandleBack = () => {
   if (!settingsModalEl.hidden) {
     closeSettings();
@@ -9585,14 +9487,12 @@ async function initCloudAuth(): Promise<void> {
   }
 }
 
-// ------------------------------------------------------------------ Local Profile, First-Launch Onboarding & Birthday Greeting (Device Storage Only)
-
 const LOCAL_PROFILE_KEY = "ennoia.profile.v1";
 const BDAY_DISMISSED_KEY = "ennoia.bdayDismissedDate";
 
 interface LocalProfile {
   name: string;
-  birthday: string; // YYYY-MM-DD (optional)
+  birthday: string;
   onboarded: boolean;
 }
 
@@ -9767,8 +9667,6 @@ onboardingModalEl.addEventListener("click", (e) => {
     onboardingModalEl.hidden = true;
   }
 });
-
-// ------------------------------------------------------------------ dedicated 6-tab Settings Modal
 
 type SettingsTabId = "profile" | "appearance" | "editor" | "cloud" | "data" | "about";
 function settingsTabTitle(tab: SettingsTabId): string {
@@ -10180,8 +10078,6 @@ onbFormEl.addEventListener("submit", (e) => {
   const { isToday } = checkBirthdayToday(localProfile.birthday);
   toast(isToday ? `🎂 Selamat ulang tahun, ${name}!` : `Selamat datang, ${name}!`);
 });
-
-// ------------------------------------------------------------------ init
 
 async function init(): Promise<void> {
   initTheme();

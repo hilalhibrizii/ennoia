@@ -479,7 +479,6 @@ export interface SyncImportStats {
 
 const srcCache = new Map<string, string>();
 
-/** Resolves a stored image filename to a webview-loadable asset URL. */
 export async function imageSrc(stored: string): Promise<string> {
   const cached = srcCache.get(stored);
   if (cached) return cached;
@@ -489,7 +488,6 @@ export async function imageSrc(stored: string): Promise<string> {
   return url;
 }
 
-/** Reads a pasted/dropped File into a data URL. */
 export function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

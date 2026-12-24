@@ -40,9 +40,6 @@ pub struct GraphLayoutResult {
     pub hub_key: Option<String>,
 }
 
-/// Computes a multi-iteration force-directed graph layout in native Rust
-/// (Coulomb repulsion + Hooke spring attraction + gentle centering gravity + simulated annealing),
-/// along with connected-component IDs and node degrees.
 pub fn compute_force_layout(
     nodes: &[LayoutNodeInput],
     edges: &[LayoutEdgeInput],
@@ -68,7 +65,6 @@ pub fn compute_force_layout(
     let mut vxs = vec![0.0_f64; n];
     let mut vys = vec![0.0_f64; n];
 
-    // Initialize deterministic phyllotaxis spiral if coordinates are near (0, 0) or duplicate
     let golden_angle = std::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
     for (i, nd) in nodes.iter().enumerate() {
         if nd.pinned || (nd.x.abs() > 1e-3 || nd.y.abs() > 1e-3) {
@@ -107,14 +103,14 @@ pub fn compute_force_layout(
 
     if n > 1 {
         for _step in 0..steps {
-            // Pairwise repulsion
+
             for i in 0..n {
                 for j in (i + 1)..n {
                     let mut dx = xs[j] - xs[i];
                     let mut dy = ys[j] - ys[i];
                     let mut d2 = dx * dx + dy * dy;
                     if d2 < 4.0 {
-                        // Deterministic jitter instead of RNG so layouts are reproducible
+
                         let angle = ((i * 31 + j * 17) as f64) * 0.618;
                         dx = 2.0 * angle.cos();
                         dy = 2.0 * angle.sin();
@@ -138,7 +134,6 @@ pub fn compute_force_layout(
                 }
             }
 
-            // Edge springs
             for &(u, v, explicit) in &edge_pairs {
                 let dx = xs[v] - xs[u];
                 let dy = ys[v] - ys[u];
@@ -157,7 +152,6 @@ pub fn compute_force_layout(
                 }
             }
 
-            // Centering gravity + velocity integration with damping & speed cap
             for i in 0..n {
                 if nodes[i].pinned {
                     vxs[i] = 0.0;
@@ -209,7 +203,6 @@ pub fn compute_force_layout(
     }
 }
 
-/// Cycle-safe hierarchical DAG / grid flow layout (`"lr"`, `"tb"`, or `"grid"`) in native Rust.
 pub fn compute_flow_layout(
     keys: &[String],
     edges: &[LayoutEdgeInput],
@@ -286,7 +279,6 @@ pub fn compute_flow_layout(
         };
     }
 
-    // Kahn-style cycle-safe topological layering
     let mut layer = vec![0usize; n];
     let mut visited = vec![false; n];
     let mut q: VecDeque<usize> = VecDeque::new();
@@ -303,7 +295,7 @@ pub fn compute_flow_layout(
     let mut assigned_count = 0;
     while assigned_count < n {
         if q.is_empty() {
-            // Break cycles deterministically by picking the unvisited node with smallest remaining in-degree
+
             if let Some((next_idx, _)) = rem_in
                 .iter()
                 .enumerate()
@@ -422,7 +414,7 @@ mod tests {
         let force = compute_force_layout(&nodes, &edges, 120);
         assert_eq!(force.positions.len(), 3);
         assert_eq!(force.component_count, 1);
-        // Pinned node stays fixed
+
         let pa = force.positions.iter().find(|p| p.key == "page:a").unwrap();
         assert!((pa.x - 10.0).abs() < 1e-6 && (pa.y - 20.0).abs() < 1e-6);
 

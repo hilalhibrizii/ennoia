@@ -81,9 +81,9 @@ export interface EditorHost {
   imageSrc(stored: string): Promise<string>;
   openFile(stored: string): void;
   copyText(text: string): Promise<boolean> | boolean;
-  /** Optional hook to render a child database (`kind === "db"`) live inline inside a page. */
+
   renderInlineDb?(dbPage: PageMeta, container: HTMLElement): void;
-  /** Optional hook to read selected text aloud (Voice English). */
+
   onSpeak?(text: string): void;
 }
 
@@ -185,7 +185,6 @@ function insertTextAtCaret(text: string): void {
   sel.addRange(range);
 }
 
-// Zero-width sentinel that keeps Chromium from placing typed text before a trailing newline in <pre>.
 const ZWSP = "\u200b";
 
 function readCode(el: HTMLElement): string {
@@ -205,7 +204,6 @@ function textOffsetAtCaret(el: HTMLElement): number {
   return before.toString().length;
 }
 
-/** Range covering characters [start, end) of the block's plain text. */
 function rangeFromTextOffsets(el: HTMLElement, start: number, end: number): Range {
   const range = document.createRange();
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -482,8 +480,6 @@ export class Editor {
     this.wireBar();
   }
 
-  // ---------------------------------------------------------------- loading
-
   load(page: Page): void {
     this.closeSlash();
     this.closeMention();
@@ -535,7 +531,6 @@ export class Editor {
     if (this.blocks.length) this.focusBlock(this.blocks[0].id, "start");
   }
 
-  /** Focuses a trailing empty paragraph, or appends one first (click on empty space below blocks). */
   addParagraphAtEnd(): void {
     if (this.readOnly) return;
     const last = this.blocks[this.blocks.length - 1];
@@ -554,7 +549,6 @@ export class Editor {
     this.host.onChange();
   }
 
-  /** Appends blocks (e.g. an AI answer) to the page; replaces a trailing empty paragraph. */
   appendBlocks(newBlocks: Block[]): boolean {
     if (this.readOnly || !this.pageId) return false;
     const prepared = normalizeBlocks(withFreshIds(newBlocks));
@@ -579,9 +573,6 @@ export class Editor {
     return words;
   }
 
-  // ---------------------------------------------------------------- history
-
-  /** Refreshes any live inline databases embedded inside this editor without re-rendering text blocks. */
   refreshInlineDatabases(): void {
     if (!this.host.renderInlineDb) return;
     const allPages = this.host.getPages();
@@ -605,7 +596,6 @@ export class Editor {
     }
   }
 
-  /** Pushes the current state onto the undo stack right before a structural mutation. */
   private beginStructural(): void {
     if (this.readOnly) return;
     this.clearTypingTimer();
@@ -614,7 +604,6 @@ export class Editor {
     this.redoStack = [];
   }
 
-  /** Remembers the state before a typing burst (coalesces edits within 600 ms). */
   private beforeTypingHistory(): void {
     if (this.readOnly) return;
     if (this.typingTimer === null) {
@@ -659,8 +648,6 @@ export class Editor {
     this.render();
     this.host.onChange();
   }
-
-  // ---------------------------------------------------------------- lookup
 
   private byId(id: string | undefined): Block | undefined {
     return id ? this.blocks.find((b) => b.id === id) : undefined;
@@ -711,8 +698,6 @@ export class Editor {
         return htmlToPlain(block.content).trim();
     }
   }
-
-  // ---------------------------------------------------------------- render
 
   render(): void {
     const hidden = this.hiddenIds();
@@ -1174,8 +1159,6 @@ export class Editor {
     body.appendChild(wrap);
   }
 
-  // ---------------------------------------------------------------- caret
-
   private focusBlock(id: string, where: CaretPlace): void {
     const el = this.textEl(id);
     if (!el) return;
@@ -1190,7 +1173,6 @@ export class Editor {
     this.focusBlock(id, "end");
   }
 
-  /** Inserts a newline in a code block with a caret sentinel so typing continues on the new line. */
   private insertCodeNewline(): void {
     const sel = window.getSelection();
     const range = caretRange();
@@ -1244,8 +1226,6 @@ export class Editor {
     }
     return null;
   }
-
-  // ---------------------------------------------------------------- editing
 
   private syncBlock(block: Block, el: HTMLElement): void {
     if (block.type === "code") block.content = readCode(el);
@@ -1368,7 +1348,6 @@ export class Editor {
       return;
     }
 
-    // Ctrl+Shift+E -> Notion inline equation shortcut
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "e" && !this.readOnly) {
       const textEl = rawTarget?.closest<HTMLElement>(".block-text");
       if (textEl && !textEl.classList.contains("block-code")) {
@@ -1456,7 +1435,7 @@ export class Editor {
         }
         return;
       }
-      if (e.shiftKey) return; // browser inserts <br>, input event syncs it
+      if (e.shiftKey) return;
       e.preventDefault();
       this.handleEnter(block);
       return;
@@ -1671,7 +1650,6 @@ export class Editor {
     this.host.onChange();
   }
 
-  /** Updates indentation and numbers without re-rendering, so the caret stays put. */
   private applyDepthToDom(): void {
     this.blocks.forEach((block, index) => {
       const el = this.blockEl(block.id);
@@ -1683,8 +1661,6 @@ export class Editor {
       }
     });
   }
-
-  // ---------------------------------------------------------------- clicks & inputs
 
   private onBlocksMouseDown(e: MouseEvent): void {
     const target = e.target as HTMLElement;
@@ -2067,14 +2043,11 @@ export class Editor {
     this.host.onChange();
   }
 
-  /** Adds files dropped outside the editor (e.g. on the empty area below blocks). */
   async addFiles(files: File[]): Promise<void> {
     if (this.readOnly || files.length === 0) return;
     const last = this.blocks[this.blocks.length - 1];
     await this.insertFilesAfter(last ? last.id : null, files);
   }
-
-  // ---------------------------------------------------------------- drag & drop blocks
 
   private clearDragState(): void {
     this.dragIds = [];
@@ -2120,7 +2093,7 @@ export class Editor {
       this.dropTarget = { id: null, where: "end" };
       this.blocksEl.classList.add("drop-end");
     }
-    // drop on a dragged block itself is ignored; allow end only when target is empty space
+
     if (blockEl && this.dragIds.includes(blockEl.dataset.id ?? "")) {
       this.dropTarget = null;
       for (const el of Array.from(this.blocksEl.querySelectorAll(".drop-before, .drop-after"))) {
@@ -2207,8 +2180,6 @@ export class Editor {
     return this.blocks[idx - 1]?.id ?? null;
   }
 
-  // ---------------------------------------------------------------- popovers check on selection
-
   private schedulePopoverCheck(): void {
     window.setTimeout(() => {
       if (this.readOnly) return;
@@ -2230,8 +2201,6 @@ export class Editor {
       this.updateSlash(block, textEl);
     }, 0);
   }
-
-  // ---------------------------------------------------------------- slash menu
 
   private updateSlash(block: Block, textEl: HTMLElement): void {
     const sel = window.getSelection();
@@ -2571,7 +2540,6 @@ export class Editor {
     this.host.onChange();
   }
 
-  /** Converts a text-ish block to another text-ish type in place. */
   private convertBlock(block: Block, target: BlockType, push = true): void {
     if (push) this.beginStructural();
     const wasText = TEXT_TYPES.has(block.type);
@@ -2594,8 +2562,6 @@ export class Editor {
     block.refId = null;
     block.type = target;
   }
-
-  // ---------------------------------------------------------------- block menu
 
   private openMenu(blockId: string): void {
     this.closeSlash();
@@ -2770,8 +2736,6 @@ export class Editor {
     }
   }
 
-  // ---------------------------------------------------------------- find & replace
-
   private clearFindHighlights(): void {
     const registry = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
     if (registry) {
@@ -2866,7 +2830,6 @@ export class Editor {
     this.scrollToActiveMatch();
   }
 
-  /** Replaces the active match or every match; returns how many were replaced. */
   replaceMatches(replacement: string, all: boolean, advance = true): number {
     if (this.readOnly || !this.findQuery) return 0;
     this.updateFind(false);
@@ -2919,8 +2882,6 @@ export class Editor {
     this.host?.onFindChange(0, -1);
   }
 
-  // ---------------------------------------------------------------- doc-level handlers
-
   private onDocMouseDown(e: MouseEvent): void {
     const target = e.target as HTMLElement;
     if (!target.closest(".block-menu") && !target.closest(".handle-btn")) {
@@ -2961,8 +2922,6 @@ export class Editor {
       this.redo();
     }
   }
-
-  // ---------------------------------------------------------------- format bar
 
   private scheduleBar(): void {
     if (this.barTimer !== null) return;
@@ -3166,8 +3125,6 @@ export class Editor {
     this.updateBar();
   }
 
-  // ---------------------------------------------------------------- inline math popover & live $...$ conversion
-
   private makeMathSpan(tex: string): HTMLSpanElement {
     const span = document.createElement("span");
     span.className = "math-inline";
@@ -3184,7 +3141,7 @@ export class Editor {
     const node = range.startContainer as Text;
     if (!textEl.contains(node)) return false;
     const before = normalizeNbsp(node.data.slice(0, range.startOffset));
-    // Trigger on "$$tex$$ " or "$tex$ " followed by a trailing space
+
     const m = /(?:\$\$([^$\n]+)\$\$|\$([^\s$][^$\n]*?[^\s$]|[^\s$])\$) $/.exec(before);
     if (!m) return false;
     const tex = (m[1] ?? m[2] ?? "").trim();
@@ -3373,6 +3330,5 @@ export class Editor {
   }
 }
 
-// Re-export for callers that only import the Editor module's types.
 export type { Block, BlockType };
 export { markdownToBlocks, basename };

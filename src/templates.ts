@@ -31,7 +31,7 @@ export interface PageTemplate {
   kind?: "doc" | "db";
   columns?: string[];
   rows?: DbTemplateRow[];
-  /** Optional sub-pages created under the root page (multi-page course templates). */
+
   children?: TemplateChild[];
   build: () => Block[];
 }

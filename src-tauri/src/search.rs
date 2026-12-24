@@ -2,8 +2,6 @@ use crate::db::{PageMeta, SearchHit};
 use rusqlite::{params, Connection};
 use std::collections::{HashMap, HashSet};
 
-/// Schema v7: Full-Text Search (FTS5) indexes over page titles and block plain text,
-/// maintained automatically via SQLite triggers for sub-millisecond BM25 prefix queries.
 pub const SCHEMA_FTS5: &str = "
 CREATE VIRTUAL TABLE IF NOT EXISTS pages_fts USING fts5(
   page_id UNINDEXED,
@@ -53,7 +51,6 @@ CREATE TRIGGER trg_blocks_fts_ad AFTER DELETE ON blocks BEGIN
 END;
 ";
 
-/// Rebuilds the FTS5 tables from existing `pages` and `blocks` rows.
 pub fn rebuild_fts_index(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "DELETE FROM pages_fts;
@@ -63,8 +60,6 @@ pub fn rebuild_fts_index(conn: &Connection) -> rusqlite::Result<()> {
     )
 }
 
-/// Converts an arbitrary user query string into a safe FTS5 prefix-AND expression.
-/// Example: `"quantum dirac"` -> `"\"quantum\"* AND \"dirac\"*"`
 pub fn build_fts_query(raw: &str) -> Option<String> {
     let tokens: Vec<String> = raw
         .split(|c: char| !c.is_alphanumeric())
@@ -79,7 +74,6 @@ pub fn build_fts_query(raw: &str) -> Option<String> {
     }
 }
 
-/// Extracts a clean window around the first case-insensitive match of `needle` (UTF-8 char safe).
 pub fn extract_snippet(text: &str, needle: &str, radius_chars: usize) -> String {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -124,11 +118,6 @@ pub fn extract_snippet(text: &str, needle: &str, radius_chars: usize) -> String 
     out
 }
 
-/// High-speed hybrid FTS5 BM25 + exact substring search over visible pages and blocks.
-///
-/// 1. Queries `pages_fts` and `blocks_fts` ranked by BM25 score for instant prefix/word matching.
-/// 2. Supplements with exact substring fallback (e.g. mid-word matches like `"irac"` inside `"Dirac"`)
-///    so user expectations from substring search remain 100% preserved.
 pub fn search_workspace(
     conn: &Connection,
     visible: Vec<PageMeta>,
@@ -150,7 +139,7 @@ pub fn search_workspace(
     let mut body_hits: Vec<SearchHit> = Vec::new();
 
     if let Some(fts_expr) = build_fts_query(q) {
-        // 1a. FTS5 BM25 ranked title matches
+
         if let Ok(mut stmt) = conn.prepare(
             "SELECT page_id FROM pages_fts WHERE pages_fts MATCH ?1 ORDER BY bm25(pages_fts) ASC LIMIT ?2",
         ) {
@@ -171,7 +160,6 @@ pub fn search_workspace(
             }
         }
 
-        // 1b. FTS5 BM25 ranked block content matches
         if let Ok(mut stmt) = conn.prepare(
             "SELECT page_id, plain FROM blocks_fts WHERE blocks_fts MATCH ?1 ORDER BY bm25(blocks_fts) ASC LIMIT ?2",
         ) {
@@ -195,7 +183,6 @@ pub fn search_workspace(
         }
     }
 
-    // 2. Substring fallback for mid-word / punctuation queries not matched by FTS token prefixes
     if title_hits.len() + body_hits.len() < limit {
         let mut ordered_pages: Vec<&PageMeta> = by_id.values().collect();
         ordered_pages.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));

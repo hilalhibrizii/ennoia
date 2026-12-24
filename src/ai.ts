@@ -61,7 +61,6 @@ function jsonText(content: string): Record<string, unknown> | null {
   }
 }
 
-/** Turns the open page into plain text for the model, capped to keep the prompt small. */
 export function buildPageContext(context: PageContext | null, limit = 6000): string {
   if (!context) return "";
   const lines: string[] = [];
@@ -103,7 +102,6 @@ export function buildPageContext(context: PageContext | null, limit = 6000): str
   return joined.length > limit ? `${joined.slice(0, limit)}\n…(dipotong)` : joined;
 }
 
-/** Combines several pages into one capped context (used for "Semua halaman"). */
 export function buildAllPagesContext(pages: PageContext[], limit = 12000): string {
   if (pages.length === 0) return "";
   const joined = pages.map((page) => buildPageContext(page, 2500)).join("\n\n---\n\n");
@@ -173,7 +171,6 @@ export interface AskOptions {
   context: string;
 }
 
-/** Non-streaming request. Kept for callers that only need the final text. */
 export async function askGroq(options: AskOptions): Promise<string> {
   return askGroqStream(options);
 }
@@ -183,7 +180,6 @@ interface StreamChunk {
   error?: { message?: string };
 }
 
-/** Streams a chat completion; resolves with the complete answer. Falls back to JSON responses. */
 export async function askGroqStream(
   options: AskOptions & { signal?: AbortSignal; onDelta?: (chunk: string) => void },
 ): Promise<string> {
@@ -286,7 +282,6 @@ export async function askGroqStream(
   return full;
 }
 
-/** Lists available model ids from Groq; returns [] when unavailable. */
 export async function fetchGroqModels(key: string): Promise<string[]> {
   try {
     const res = await fetch(MODELS_URL, {
