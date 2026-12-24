@@ -21,6 +21,7 @@ import { buildAllPagesContext } from "./ai.ts";
 import { ChatPanel } from "./chat.ts";
 import { Editor, type PickedFile, type PickedImage } from "./editor.ts";
 import { RelationMapView } from "./graph.ts";
+import { applyI18nToDom, getLang, LANGUAGES, setLang, t, type Lang } from "./i18n.ts";
 import { ICONS } from "./icons.ts";
 import {
   basename,
@@ -149,76 +150,76 @@ app.innerHTML = `
     </div>
     <div class="side-search notion-search-wrap">
       <span class="side-search-ico">${ICONS.search}</span>
-      <input id="search" type="text" placeholder="Cari atau tanya…" autocomplete="off" spellcheck="false" />
-      <button id="search-kbd-btn" type="button" class="search-kbd-pill" title="Buka Pencarian Cepat (Ctrl+K)">Ctrl+K</button>
+      <input id="search" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="${t("searchPlaceholder")}" autocomplete="off" spellcheck="false" />
+      <button id="search-kbd-btn" type="button" class="search-kbd-pill" title="Quick Search (Ctrl+K)">Ctrl+K</button>
     </div>
     <div class="side-home-row">
-      <button id="home-btn" type="button" class="side-home-pill" title="Beranda (Home)">
+      <button id="home-btn" type="button" class="side-home-pill" title="Home">
         <span class="nav-svg">${ICONS.home}</span>
-        <span>Home</span>
+        <span data-i18n="home">${t("home")}</span>
       </button>
-      <button id="side-quick-ai" type="button" class="icon-btn sm" title="Tanya Ennoia AI" aria-label="Tanya AI">${ICONS.chat}</button>
-      <button id="side-quick-graph" type="button" class="icon-btn sm" title="Graph & Peta Relasi Project (Ctrl+G)" aria-label="Graph Project">${ICONS.graph}</button>
+      <button id="side-quick-ai" type="button" class="icon-btn sm" title="Ask Ennoia AI" aria-label="Ask AI">${ICONS.chat}</button>
+      <button id="side-quick-graph" type="button" class="icon-btn sm" title="Project Graph & Relation Map (Ctrl+G)" aria-label="Graph">${ICONS.graph}</button>
     </div>
     <div class="side-nav-stack">
-      <button id="new-page" type="button" class="tree-row side-nav-btn" title="Buat halaman baru (Ctrl+N)">
+      <button id="new-page" type="button" class="tree-row side-nav-btn" title="New page (Ctrl+N)">
         <span class="nav-svg">${ICONS.compose}</span>
-        <span class="tree-title">Halaman baru</span>
+        <span class="tree-title" data-i18n="newPage">${t("newPage")}</span>
       </button>
-      <button id="side-ai-btn" type="button" class="tree-row side-nav-btn" title="Buka obrolan Ennoia AI">
+      <button id="side-ai-btn" type="button" class="tree-row side-nav-btn" title="Open Ennoia AI chat">
         <span class="nav-svg">${ICONS.chat}</span>
-        <span class="tree-title">Tanya AI</span>
+        <span class="tree-title" data-i18n="askAi">${t("askAi")}</span>
       </button>
-      <button id="side-voice-btn" type="button" class="tree-row side-nav-btn" title="Voice English — dengarkan halaman & latihan bicara pitching" aria-expanded="false">
+      <button id="side-voice-btn" type="button" class="tree-row side-nav-btn" title="Voice English — listen & speaking practice" aria-expanded="false">
         <span class="nav-svg" aria-hidden="true">🎧</span>
-        <span class="tree-title">Voice English</span>
+        <span class="tree-title" data-i18n="voiceEnglish">${t("voiceEnglish")}</span>
       </button>
-      <button id="library-btn" type="button" class="tree-row side-nav-btn" title="Buka Library — Terbaru, Favorit, Database, & Semua halaman">
+      <button id="library-btn" type="button" class="tree-row side-nav-btn" title="Library — Recents, Favorites, Databases & All pages">
         <span class="nav-svg">${ICONS.library}</span>
-        <span class="tree-title">Library</span>
+        <span class="tree-title" data-i18n="library">${t("library")}</span>
       </button>
-      <button id="global-graph-btn" type="button" class="tree-row side-nav-btn" title="Buka Graph & Peta Relasi per Project (Ctrl+G)">
+      <button id="global-graph-btn" type="button" class="tree-row side-nav-btn" title="Graph & Relation Map (Ctrl+G)">
         <span class="nav-svg">${ICONS.graph}</span>
-        <span class="tree-title">Graph & Peta</span>
+        <span class="tree-title" data-i18n="graphAndMap">${t("graphAndMap")}</span>
       </button>
     </div>
     <nav class="side-scroll" id="side-scroll">
       <div id="search-results" class="side-section" hidden></div>
       <div id="tree-wrap">
         <div id="upcoming-section" class="side-section" hidden>
-          <div id="upcoming-head" class="side-sec-head" title="Klik untuk buka/tutup Agenda mendatang">
-            <span class="side-sec-name">Agenda mendatang</span>
+          <div id="upcoming-head" class="side-sec-head" title="Toggle Upcoming">
+            <span class="side-sec-name" data-i18n="upcomingAgenda">${t("upcomingAgenda")}</span>
           </div>
           <div id="upcoming-list"></div>
         </div>
         <div id="recents-section" class="side-section" hidden>
-          <div id="recents-head" class="side-sec-head" title="Klik untuk buka/tutup Terbaru">
-            <span class="side-sec-name">Terbaru</span>
+          <div id="recents-head" class="side-sec-head" title="Toggle Recents">
+            <span class="side-sec-name" data-i18n="recents">${t("recents")}</span>
           </div>
           <div id="recents-list"></div>
         </div>
         <div id="fav-section" class="side-section" hidden>
-          <div class="side-label">Favorit</div>
+          <div class="side-label" data-i18n="favorites">${t("favorites")}</div>
           <div id="fav-list"></div>
         </div>
         <div id="page-tree" class="side-sections-wrap"></div>
-        <button id="side-customize-btn" type="button" class="side-customize-btn" title="Atur bagian yang tampil di sidebar">⚙ Sesuaikan sidebar</button>
+        <button id="side-customize-btn" type="button" class="side-customize-btn" data-i18n="customizeSidebar" title="Customize sidebar">${t("customizeSidebar")}</button>
       </div>
     </nav>
     <div id="side-customize-pop" class="popover side-customize-pop" hidden>
-      <div class="menu-label">Tampilkan di sidebar</div>
-      <label class="style-toggle-row"><span>Agenda mendatang</span><input id="cust-upcoming" type="checkbox" /></label>
-      <label class="style-toggle-row"><span>Terbaru (Recents)</span><input id="cust-recents" type="checkbox" /></label>
-      <label class="style-toggle-row"><span>Favorit</span><input id="cust-favs" type="checkbox" /></label>
+      <div class="menu-label" data-i18n="showInSidebar">${t("showInSidebar")}</div>
+      <label class="style-toggle-row"><span data-i18n="upcomingAgenda">${t("upcomingAgenda")}</span><input id="cust-upcoming" type="checkbox" /></label>
+      <label class="style-toggle-row"><span data-i18n="recents">${t("recents")}</span><input id="cust-recents" type="checkbox" /></label>
+      <label class="style-toggle-row"><span data-i18n="favorites">${t("favorites")}</span><input id="cust-favs" type="checkbox" /></label>
     </div>
     <div class="side-foot notion-side-foot">
       <div id="trash-panel" class="trash-pop-box" hidden>
-        <div class="side-label trash-label">Sampah</div>
+        <div class="side-label trash-label" data-i18n="trash">${t("trash")}</div>
         <div id="trash-list"></div>
       </div>
-      <button id="side-settings-btn" type="button" class="side-settings-row" title="Pengaturan Ennoia (Ctrl+,)" aria-label="Pengaturan Ennoia">
+      <button id="side-settings-btn" type="button" class="side-settings-row" title="Settings (Ctrl+,)" aria-label="Settings">
         <span class="nav-svg">${ICONS.settings}</span>
-        <span>Settings</span>
+        <span data-i18n="settings">${t("settings")}</span>
         <span class="kbd-hint">Ctrl+,</span>
       </button>
       <div class="side-foot-bar">
@@ -625,66 +626,75 @@ app.innerHTML = `
       </div>
       <form id="onb-form" class="auth-form">
         <div>
-          <div class="onb-sec-label">1. Pilih Tema Default</div>
-          <div class="onb-theme-grid" role="group" aria-label="Pilih tema tampilan">
+          <div class="onb-sec-label" data-i18n="onbLangLabel">${t("onbLangLabel")}</div>
+          <div class="theme-mode-row" role="group" aria-label="Language">
+            ${LANGUAGES.map(
+              (l) =>
+                `<button type="button" class="theme-mode-btn" data-onb-lang="${l.id}" aria-pressed="${getLang() === l.id}"><span aria-hidden="true">${l.flag}</span>${l.native}</button>`,
+            ).join("")}
+          </div>
+        </div>
+        <div>
+          <div class="onb-sec-label" data-i18n="onbThemeLabel">${t("onbThemeLabel")}</div>
+          <div class="onb-theme-grid" role="group" aria-label="Choose theme">
             <button type="button" class="onb-theme-card" data-onb-theme="chalk">
               <span class="onb-preview p-chalk"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
               <span class="onb-t-name">Warm Chalk</span>
-              <span class="onb-t-desc">Kertas linen hangat</span>
+              <span class="onb-t-desc" data-i18n="themeChalkDesc">${t("themeChalkDesc")}</span>
             </button>
             <button type="button" class="onb-theme-card" data-onb-theme="light">
               <span class="onb-preview p-light"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
               <span class="onb-t-name">Warm Pure</span>
-              <span class="onb-t-desc">Terang & bersih</span>
+              <span class="onb-t-desc" data-i18n="themePureDesc">${t("themePureDesc")}</span>
             </button>
             <button type="button" class="onb-theme-card" data-onb-theme="dark">
               <span class="onb-preview p-dark"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
               <span class="onb-t-name">Obsidian</span>
-              <span class="onb-t-desc">Gelap & fokus</span>
+              <span class="onb-t-desc" data-i18n="themeObsidianDesc">${t("themeObsidianDesc")}</span>
             </button>
             <button type="button" class="onb-theme-card" data-onb-theme="system">
               <span class="onb-preview p-sys"><span class="p-side"></span><span class="p-body"></span></span>
-              <span class="onb-t-name">Sistem</span>
-              <span class="onb-t-desc">Ikuti perangkat</span>
+              <span class="onb-t-name" data-i18n="themeSystemName">${t("themeSystemName")}</span>
+              <span class="onb-t-desc" data-i18n="themeSystemDesc">${t("themeSystemDesc")}</span>
             </button>
           </div>
         </div>
         <div>
-          <div class="onb-sec-label">2. Identitas Lokal</div>
+          <div class="onb-sec-label" data-i18n="onbIdentityLabel">${t("onbIdentityLabel")}</div>
           <div class="onb-fields">
             <label class="onb-field">
-              <span>Nama panggilan</span>
-              <input id="onb-name" type="text" name="name" placeholder="Contoh: Hilal" maxlength="60" required autocomplete="off" />
+              <span data-i18n="onbNameLabel">${t("onbNameLabel")}</span>
+              <input id="onb-name" type="text" name="name" data-i18n-placeholder="onbNamePlaceholder" placeholder="${t("onbNamePlaceholder")}" maxlength="60" required autocomplete="off" />
             </label>
             <label class="onb-field">
-              <span>Tanggal lahir (opsional)</span>
+              <span data-i18n="onbBirthdayLabel">${t("onbBirthdayLabel")}</span>
               <input id="onb-birthday" type="date" name="birthday" />
             </label>
           </div>
         </div>
-        <div class="onb-privacy">🔒 Hanya disimpan secara lokal di penyimpanan perangkat ini — tidak pernah dikirim ke server mana pun. Tanggal lahir dipakai semata-mata untuk ucapan ulang tahun di ruang kerjamu.</div>
+        <div class="onb-privacy" data-i18n="onbPrivacy">${t("onbPrivacy")}</div>
         <div class="onb-actions">
-          <button type="button" id="onb-cancel" class="bday-close" hidden>Batal</button>
-          <button type="submit" id="onb-submit" class="onb-submit">Mulai Workspace →</button>
+          <button type="button" id="onb-cancel" class="bday-close" data-i18n="onbCancel" hidden>${t("onbCancel")}</button>
+          <button type="submit" id="onb-submit" class="onb-submit">${t("onbStart")}</button>
         </div>
       </form>
     </div>
   </div>
-  <div id="settings-modal" class="set-backdrop" hidden role="dialog" aria-modal="true" aria-label="Pengaturan Ennoia">
+  <div id="settings-modal" class="set-backdrop" hidden role="dialog" aria-modal="true" aria-label="Settings">
     <div class="set-dialog">
-      <nav class="set-nav" aria-label="Kategori Pengaturan">
-        <div class="set-nav-title">Pengaturan</div>
-        <button type="button" class="set-tab active" data-set-tab="profile">👤 Profil &amp; Identitas</button>
-        <button type="button" class="set-tab" data-set-tab="appearance">🎨 Tampilan &amp; Tema</button>
-        <button type="button" class="set-tab" data-set-tab="editor">📝 Editor &amp; Sidebar</button>
-        <button type="button" class="set-tab" data-set-tab="cloud">☁️ Cloud &amp; E2EE</button>
-        <button type="button" class="set-tab" data-set-tab="data">💾 Data &amp; Cadangan</button>
-        <button type="button" class="set-tab" data-set-tab="about">ℹ️ Tentang &amp; Pintasan</button>
+      <nav class="set-nav" aria-label="Settings Categories">
+        <div class="set-nav-title" data-i18n="setNavTitle">${t("setNavTitle")}</div>
+        <button type="button" class="set-tab active" data-set-tab="profile">👤 <span data-i18n="setTabProfile">${t("setTabProfile")}</span></button>
+        <button type="button" class="set-tab" data-set-tab="appearance">🎨 <span data-i18n="setTabAppearance">${t("setTabAppearance")}</span></button>
+        <button type="button" class="set-tab" data-set-tab="editor">📝 <span data-i18n="setTabEditor">${t("setTabEditor")}</span></button>
+        <button type="button" class="set-tab" data-set-tab="cloud">☁️ <span data-i18n="setTabCloud">${t("setTabCloud")}</span></button>
+        <button type="button" class="set-tab" data-set-tab="data">💾 <span data-i18n="setTabData">${t("setTabData")}</span></button>
+        <button type="button" class="set-tab" data-set-tab="about">ℹ️ <span data-i18n="setTabAbout">${t("setTabAbout")}</span></button>
       </nav>
       <div class="set-content">
         <div class="set-head">
-          <h2 id="set-title">Profil &amp; Identitas</h2>
-          <button type="button" id="set-close" class="icon-btn sm" title="Tutup (Esc)" aria-label="Tutup pengaturan">${ICONS.close}</button>
+          <h2 id="set-title">${t("setTabProfile")}</h2>
+          <button type="button" id="set-close" class="icon-btn sm" title="Close (Esc)" aria-label="Close settings">${ICONS.close}</button>
         </div>
         <div id="set-body" class="set-body"></div>
       </div>
@@ -7021,41 +7031,43 @@ $("#find-close").addEventListener("click", closeFind);
 // ------------------------------------------------------------------ app menu (templates, markdown, backup)
 
 function renderAppMenu(): void {
+  const modeLabel = (id: ThemeMode) =>
+    id === "light" ? t("modeLight") : id === "dark" ? t("modeDark") : t("modeSystem");
   appMenu.innerHTML = `
-    <div class="menu-label">Halaman baru dari templat</div>
+    <div class="menu-label">${escapeHtml(t("menuFromTemplate"))}</div>
     ${TEMPLATES.map(
-      (t) =>
-        `<button type="button" class="menu-item app-tpl" data-template="${t.id}"><span class="app-tpl-icon">${t.icon}</span><span class="app-tpl-text"><span class="app-tpl-label">${escapeHtml(t.label)}</span><span class="app-tpl-hint">${escapeHtml(t.hint)}</span></span></button>`,
+      (tpl) =>
+        `<button type="button" class="menu-item app-tpl" data-template="${tpl.id}"><span class="app-tpl-icon">${tpl.icon}</span><span class="app-tpl-text"><span class="app-tpl-label">${escapeHtml(tpl.label)}</span><span class="app-tpl-hint">${escapeHtml(tpl.hint)}</span></span></button>`,
     ).join("")}
-    <button type="button" class="menu-item" data-app="open-settings">⚙️ Pengaturan (Ctrl+,)</button>
-    <button type="button" class="menu-item" data-app="local-profile">👤 Profil, Ulang Tahun & Tema Awal…</button>
-    <button type="button" class="menu-item" data-app="cloud-account">☁️ Akun & Sinkronisasi Cloud…</button>
-    <button type="button" class="menu-item" data-app="voice">🎧 Voice English — latihan suara…</button>
-    <button type="button" class="menu-item" data-app="open-tpl-gallery">📋 Galeri Templat Notion…</button>
+    <button type="button" class="menu-item" data-app="open-settings">${escapeHtml(t("menuSettings"))}</button>
+    <button type="button" class="menu-item" data-app="local-profile">${escapeHtml(t("menuProfile"))}</button>
+    <button type="button" class="menu-item" data-app="cloud-account">${escapeHtml(t("menuCloud"))}</button>
+    <button type="button" class="menu-item" data-app="voice">${escapeHtml(t("menuVoice"))}</button>
+    <button type="button" class="menu-item" data-app="open-tpl-gallery">${escapeHtml(t("menuTplGallery"))}</button>
     <div class="menu-sep"></div>
-    <button type="button" class="menu-item" data-app="new-db">🗂️ Halaman database baru</button>
-    <button type="button" class="menu-item" data-app="new-map">🗺️ Halaman peta relasi baru</button>
-    <button type="button" class="menu-item" data-app="open-graph">🕸️ Buka Graph & Peta Relasi</button>
-    <button type="button" class="menu-item" data-app="export-page">⬇ Ekspor halaman ke Markdown</button>
-    <button type="button" class="menu-item" data-app="export-all">🗂 Ekspor semua halaman</button>
-    <button type="button" class="menu-item" data-app="import-md">📥 Impor dari Markdown</button>
+    <button type="button" class="menu-item" data-app="new-db">${escapeHtml(t("menuNewDb"))}</button>
+    <button type="button" class="menu-item" data-app="new-map">${escapeHtml(t("menuNewMap"))}</button>
+    <button type="button" class="menu-item" data-app="open-graph">${escapeHtml(t("menuOpenGraph"))}</button>
+    <button type="button" class="menu-item" data-app="export-page">${escapeHtml(t("menuExportPage"))}</button>
+    <button type="button" class="menu-item" data-app="export-all">${escapeHtml(t("menuExportAll"))}</button>
+    <button type="button" class="menu-item" data-app="import-md">${escapeHtml(t("menuImportMd"))}</button>
     <div class="menu-sep"></div>
-    <button type="button" class="menu-item" data-app="backup-db">💾 Cadangkan basis data</button>
-    <button type="button" class="menu-item" data-app="restore-db">♻ Pulihkan basis data</button>
-    <button type="button" class="menu-item" data-app="backup-e2ee">🔐 Ekspor cadangan terenkripsi (AES-256)…</button>
-    <button type="button" class="menu-item" data-app="restore-e2ee">🔓 Pulihkan cadangan terenkripsi…</button>
+    <button type="button" class="menu-item" data-app="backup-db">${escapeHtml(t("menuBackupDb"))}</button>
+    <button type="button" class="menu-item" data-app="restore-db">${escapeHtml(t("menuRestoreDb"))}</button>
+    <button type="button" class="menu-item" data-app="backup-e2ee">${escapeHtml(t("menuBackupE2ee"))}</button>
+    <button type="button" class="menu-item" data-app="restore-e2ee">${escapeHtml(t("menuRestoreE2ee"))}</button>
     <div class="menu-sep"></div>
-    <button type="button" class="menu-item" data-app="shortcuts">⌨️ Pintasan papan tik (Ctrl+/)</button>
+    <button type="button" class="menu-item" data-app="shortcuts">${escapeHtml(t("menuShortcuts"))}</button>
     <div class="menu-sep"></div>
-    <div class="menu-label">Tampilan</div>
-    <div class="theme-mode-row" role="group" aria-label="Mode tema">
+    <div class="menu-label">${escapeHtml(t("menuAppearance"))}</div>
+    <div class="theme-mode-row" role="group" aria-label="Theme mode">
       ${THEME_MODES.map(
         (m) =>
-          `<button type="button" class="theme-mode-btn" data-theme-mode="${m.id}" aria-pressed="${themeMode === m.id}" title="Tema ${m.label.toLowerCase()}"><span aria-hidden="true">${m.icon}</span>${m.label}</button>`,
+          `<button type="button" class="theme-mode-btn" data-theme-mode="${m.id}" aria-pressed="${themeMode === m.id}"><span aria-hidden="true">${m.icon}</span>${escapeHtml(modeLabel(m.id))}</button>`,
       ).join("")}
     </div>
-    <div class="menu-label" style="margin-top:6px">Gaya Tema Terang</div>
-    <div class="dark-style-grid" role="group" aria-label="Gaya tema terang">
+    <div class="menu-label" style="margin-top:6px">${escapeHtml(t("menuLightStyles"))}</div>
+    <div class="dark-style-grid" role="group" aria-label="Light theme presets">
       ${LIGHT_STYLES.map(
         (l) =>
           `<button type="button" class="dark-style-btn${themeMode !== "dark" && lightStyleId === l.id ? " active" : ""}" data-light-style="${l.id}" aria-pressed="${themeMode !== "dark" && lightStyleId === l.id}">
@@ -7064,8 +7076,8 @@ function renderAppMenu(): void {
           </button>`,
       ).join("")}
     </div>
-    <div class="menu-label" style="margin-top:6px">Gaya Tema Gelap</div>
-    <div class="dark-style-grid" role="group" aria-label="Gaya tema gelap">
+    <div class="menu-label" style="margin-top:6px">${escapeHtml(t("menuDarkStyles"))}</div>
+    <div class="dark-style-grid" role="group" aria-label="Dark theme presets">
       ${DARK_STYLES.map(
         (d) =>
           `<button type="button" class="dark-style-btn${darkStyleId === d.id ? " active" : ""}" data-dark-style="${d.id}" aria-pressed="${darkStyleId === d.id}">
@@ -7074,13 +7086,13 @@ function renderAppMenu(): void {
           </button>`,
       ).join("")}
     </div>
-    <div class="accent-row" role="group" aria-label="Warna aksen">
+    <div class="accent-row" role="group" aria-label="Accent color">
       ${ACCENTS.map(
         (a) =>
-          `<button type="button" class="accent-swatch" data-accent="${a.id}" aria-pressed="${accentId === a.id}" title="Aksen ${a.label}" aria-label="Aksen ${a.label}" style="--swatch:${a.color}"></button>`,
+          `<button type="button" class="accent-swatch" data-accent="${a.id}" aria-pressed="${accentId === a.id}" title="${a.label}" aria-label="${a.label}" style="--swatch:${a.color}"></button>`,
       ).join("")}
     </div>
-    <div class="accent-name">Aksen: ${escapeHtml(ACCENTS.find((a) => a.id === accentId)?.label ?? "Indigo")}</div>`;
+    <div class="accent-name">${escapeHtml(t("menuAccent"))}: ${escapeHtml(ACCENTS.find((a) => a.id === accentId)?.label ?? "Neutral")}</div>`;
 }
 
 function syncThemeControls(): void {
@@ -9643,18 +9655,18 @@ function renderBirthdayBanner(): void {
     birthdayBannerEl.hidden = true;
     return;
   }
-  const who = localProfile.name.trim() || "Sahabat Ennoia";
-  const ageTxt = age ? ` ke-${age}` : "";
+  const who = localProfile.name.trim() || "Ennoia";
+  const ageTxt = age ? (getLang() === "id" ? ` ke-${age}` : ` #${age}`) : "";
   birthdayBannerEl.hidden = false;
   birthdayBannerEl.innerHTML = `
     <div class="bday-banner-left">
       <span class="bday-banner-icon" aria-hidden="true">🎂</span>
       <div class="bday-banner-text">
-        <b>Selamat Ulang Tahun${escapeHtml(ageTxt)}, ${escapeHtml(who)}!</b>
-        <span class="bday-banner-sub">Semoga tahun ini penuh ide brilian, kesehatan, dan pencapaian hebat.</span>
+        <b>${escapeHtml(t("bdayTitle"))}${escapeHtml(ageTxt)}, ${escapeHtml(who)}!</b>
+        <span class="bday-banner-sub">${escapeHtml(t("bdaySub"))}</span>
       </div>
     </div>
-    <button type="button" class="bday-close" data-bday-close="1">Tutup</button>`;
+    <button type="button" class="bday-close" data-bday-close="1">${escapeHtml(t("close"))}</button>`;
 }
 
 birthdayBannerEl.addEventListener("click", (e) => {
@@ -9688,21 +9700,48 @@ function syncOnboardingThemeCards(): void {
   }
 }
 
+function switchLanguage(lang: Lang): void {
+  if (getLang() === lang) return;
+  setLang(lang);
+  applyI18nToDom();
+  for (const btn of Array.from(onboardingModalEl.querySelectorAll<HTMLButtonElement>("[data-onb-lang]"))) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.onbLang === lang));
+  }
+  if (!onboardingModalEl.hidden) {
+    const editing = !onbCancelBtn.hidden;
+    onbHeadingEl.textContent = editing ? t("onbEditTitle") : t("onbWelcome");
+    onbSubEl.textContent = editing ? t("onbEditSub") : t("onbWelcomeSub");
+    onbSubmitBtn.textContent = editing ? t("onbSave") : t("onbStart");
+  }
+  if (!settingsModalEl.hidden) renderSettingsModal();
+  renderBirthdayBanner();
+  renderSidebar();
+  if (homeOpen) renderHome();
+  toast(t("langSwitched"));
+}
+
 function openOnboarding(editing = false): void {
-  onbHeadingEl.textContent = editing ? "Profil & Tema Lokal" : "ἔννοια — Selamat datang";
-  onbSubEl.textContent = editing
-    ? "Perbarui tema default, nama panggilan, atau tanggal lahirmu."
-    : "Pilih tema tampilan favoritmu dan kenalan singkat sebelum mulai.";
-  onbSubmitBtn.textContent = editing ? "Simpan Perubahan" : "Mulai Workspace →";
+  onbHeadingEl.textContent = editing ? t("onbEditTitle") : t("onbWelcome");
+  onbSubEl.textContent = editing ? t("onbEditSub") : t("onbWelcomeSub");
+  onbSubmitBtn.textContent = editing ? t("onbSave") : t("onbStart");
   onbCancelBtn.hidden = !editing;
   onbNameEl.value = localProfile.name;
   onbBirthdayEl.value = localProfile.birthday;
+  for (const btn of Array.from(onboardingModalEl.querySelectorAll<HTMLButtonElement>("[data-onb-lang]"))) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.onbLang === getLang()));
+  }
   syncOnboardingThemeCards();
   onboardingModalEl.hidden = false;
   setTimeout(() => onbNameEl.focus(), 40);
 }
 
 onboardingModalEl.addEventListener("click", (e) => {
+  const langBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-onb-lang]");
+  if (langBtn?.dataset.onbLang) {
+    const l = langBtn.dataset.onbLang;
+    if (l === "en" || l === "id") switchLanguage(l);
+    return;
+  }
   const themeBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-onb-theme]");
   if (themeBtn?.dataset.onbTheme) {
     const mode = themeBtn.dataset.onbTheme;
@@ -9732,14 +9771,16 @@ onboardingModalEl.addEventListener("click", (e) => {
 // ------------------------------------------------------------------ dedicated 6-tab Settings Modal
 
 type SettingsTabId = "profile" | "appearance" | "editor" | "cloud" | "data" | "about";
-const SETTINGS_TITLES: Record<SettingsTabId, string> = {
-  profile: "Profil & Identitas",
-  appearance: "Tampilan & Tema",
-  editor: "Editor & Sidebar",
-  cloud: "Cloud & Enkripsi E2EE",
-  data: "Data & Cadangan",
-  about: "Tentang & Pintasan",
-};
+function settingsTabTitle(tab: SettingsTabId): string {
+  switch (tab) {
+    case "profile": return t("setTabProfile");
+    case "appearance": return t("setTabAppearance");
+    case "editor": return t("setTabEditor");
+    case "cloud": return t("setTabCloud");
+    case "data": return t("setTabData");
+    case "about": return t("setTabAbout");
+  }
+}
 
 const sideSettingsBtn = $<HTMLButtonElement>("#side-settings-btn");
 const settingsModalEl = $("#settings-modal");
@@ -9759,7 +9800,9 @@ function openSettings(tab: SettingsTabId = "profile"): void {
 }
 
 function renderSettingsModal(): void {
-  setTitleEl.textContent = SETTINGS_TITLES[activeSettingsTab];
+  const modeLabel = (id: ThemeMode) =>
+    id === "light" ? t("modeLight") : id === "dark" ? t("modeDark") : t("modeSystem");
+  setTitleEl.textContent = settingsTabTitle(activeSettingsTab);
   for (const btn of Array.from(settingsModalEl.querySelectorAll<HTMLButtonElement>("[data-set-tab]"))) {
     const on = btn.dataset.setTab === activeSettingsTab;
     btn.classList.toggle("active", on);
@@ -9767,26 +9810,26 @@ function renderSettingsModal(): void {
   }
 
   if (activeSettingsTab === "profile") {
-    const { isToday, age } = checkBirthdayToday(localProfile.birthday);
+    const { isToday } = checkBirthdayToday(localProfile.birthday);
     setBodyEl.innerHTML = `
       <div class="set-group">
-        <div class="set-group-title">Identitas Lokal Perangkat</div>
-        <div class="set-group-desc">Disimpan 100% di penyimpanan lokal perangkat ini (localStorage) dan tidak pernah dikirim ke server mana pun.</div>
+        <div class="set-group-title">${escapeHtml(t("setProfileTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setProfileDesc"))}</div>
         <form id="set-profile-form" class="auth-form" style="margin-top:4px">
           <div class="onb-fields">
             <label class="onb-field">
-              <span>Nama panggilan</span>
-              <input id="set-prof-name" type="text" value="${escapeHtml(localProfile.name)}" placeholder="Contoh: Hilal" maxlength="60" required autocomplete="off" />
+              <span>${escapeHtml(t("onbNameLabel"))}</span>
+              <input id="set-prof-name" type="text" value="${escapeHtml(localProfile.name)}" placeholder="${escapeHtml(t("onbNamePlaceholder"))}" maxlength="60" required autocomplete="off" />
             </label>
             <label class="onb-field">
-              <span>Tanggal lahir (untuk ucapan ulang tahun)</span>
+              <span>${escapeHtml(t("setProfileBdayHint"))}</span>
               <input id="set-prof-bday" type="date" value="${escapeHtml(localProfile.birthday)}" />
             </label>
           </div>
-          ${isToday ? `<div class="onb-privacy">🎂 Hari ini ulang tahunmu${age ? ` yang ke-${age}` : ""}! Ucapan otomatis tampil di ruang kerja.</div>` : ""}
+          ${isToday ? `<div class="onb-privacy">🎂 ${escapeHtml(t("setProfileTodayBday"))}</div>` : ""}
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-            <button type="button" class="set-action-btn" data-set-act="reopen-onboarding">✨ Buka Layar Pengaturan Awal</button>
-            <button type="submit" class="onb-submit">Simpan Profil</button>
+            <button type="button" class="set-action-btn" data-set-act="reopen-onboarding">${escapeHtml(t("setProfileReopenOnb"))}</button>
+            <button type="submit" class="onb-submit">${escapeHtml(t("setProfileSaveBtn"))}</button>
           </div>
         </form>
       </div>`;
@@ -9796,17 +9839,27 @@ function renderSettingsModal(): void {
   if (activeSettingsTab === "appearance") {
     setBodyEl.innerHTML = `
       <div class="set-group">
-        <div class="set-group-title">Mode Tampilan</div>
-        <div class="theme-mode-row" role="group" aria-label="Mode tema">
-          ${THEME_MODES.map(
-            (m) =>
-              `<button type="button" class="theme-mode-btn" data-set-mode="${m.id}" aria-pressed="${themeMode === m.id}"><span aria-hidden="true">${m.icon}</span>${m.label}</button>`,
+        <div class="set-group-title">${escapeHtml(t("setLangTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setLangDesc"))}</div>
+        <div class="theme-mode-row" role="group" aria-label="Language">
+          ${LANGUAGES.map(
+            (l) =>
+              `<button type="button" class="theme-mode-btn" data-set-lang="${l.id}" aria-pressed="${getLang() === l.id}"><span aria-hidden="true">${l.flag}</span>${escapeHtml(l.native)}</button>`,
           ).join("")}
         </div>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Gaya Tema Terang (Light Presets)</div>
-        <div class="set-group-desc">Pilih nuansa kertas yang paling nyaman di matamu — termasuk <b>Warm Chalk</b> (krem batu/linen hangat).</div>
+        <div class="set-group-title">${escapeHtml(t("setModeTitle"))}</div>
+        <div class="theme-mode-row" role="group" aria-label="Theme mode">
+          ${THEME_MODES.map(
+            (m) =>
+              `<button type="button" class="theme-mode-btn" data-set-mode="${m.id}" aria-pressed="${themeMode === m.id}"><span aria-hidden="true">${m.icon}</span>${escapeHtml(modeLabel(m.id))}</button>`,
+          ).join("")}
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-group-title">${escapeHtml(t("setLightTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setLightDesc"))}</div>
         <div class="set-swatch-grid">
           ${LIGHT_STYLES.map(
             (l) => `<button type="button" class="set-swatch-btn${themeMode !== "dark" && lightStyleId === l.id ? " active" : ""}" data-set-light="${l.id}">
@@ -9820,7 +9873,7 @@ function renderSettingsModal(): void {
         </div>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Gaya Tema Gelap (Dark Presets)</div>
+        <div class="set-group-title">${escapeHtml(t("setDarkTitle"))}</div>
         <div class="set-swatch-grid">
           ${DARK_STYLES.map(
             (d) => `<button type="button" class="set-swatch-btn${themeMode === "dark" && darkStyleId === d.id ? " active" : ""}" data-set-dark="${d.id}">
@@ -9831,8 +9884,8 @@ function renderSettingsModal(): void {
         </div>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Warna Aksen</div>
-        <div class="accent-row" role="group" aria-label="Warna aksen">
+        <div class="set-group-title">${escapeHtml(t("setAccentTitle"))}</div>
+        <div class="accent-row" role="group" aria-label="Accent color">
           ${ACCENTS.map(
             (a) =>
               `<button type="button" class="accent-swatch" data-set-accent="${a.id}" aria-pressed="${accentId === a.id}" title="${a.label}" aria-label="${a.label}" style="--swatch:${a.color}"></button>`,
@@ -9845,11 +9898,11 @@ function renderSettingsModal(): void {
   if (activeSettingsTab === "editor") {
     setBodyEl.innerHTML = `
       <div class="set-group">
-        <div class="set-group-title">Tipografi &amp; Tata Letak Halaman</div>
+        <div class="set-group-title">${escapeHtml(t("setTypoTitle"))}</div>
         <div class="set-row">
           <div class="set-row-info">
-            <span class="set-row-lbl">Gaya huruf dokumen</span>
-            <span class="set-row-sub">Terapkan ke seluruh halaman catatan</span>
+            <span class="set-row-lbl">${escapeHtml(t("setFontLabel"))}</span>
+            <span class="set-row-sub">${escapeHtml(t("setFontSub"))}</span>
           </div>
           <div class="theme-mode-row" style="width:auto">
             ${(["sans", "serif", "mono"] as const)
@@ -9862,38 +9915,38 @@ function renderSettingsModal(): void {
         </div>
         <label class="set-row" style="cursor:pointer">
           <div class="set-row-info">
-            <span class="set-row-lbl">Teks kecil</span>
-            <span class="set-row-sub">Menampilkan lebih banyak baris dalam satu layar</span>
+            <span class="set-row-lbl">${escapeHtml(t("setSmallTextLabel"))}</span>
+            <span class="set-row-sub">${escapeHtml(t("setSmallTextSub"))}</span>
           </div>
           <input type="checkbox" data-set-pstyle="smallText"${pageStyle.smallText ? " checked" : ""} />
         </label>
         <label class="set-row" style="cursor:pointer">
           <div class="set-row-info">
-            <span class="set-row-lbl">Lebar halaman penuh (100%)</span>
-            <span class="set-row-sub">Perluas area tulis &amp; tabel database</span>
+            <span class="set-row-lbl">${escapeHtml(t("setFullWidthLabel"))}</span>
+            <span class="set-row-sub">${escapeHtml(t("setFullWidthSub"))}</span>
           </div>
           <input type="checkbox" data-set-pstyle="fullWidth"${pageStyle.fullWidth ? " checked" : ""} />
         </label>
         <label class="set-row" style="cursor:pointer">
           <div class="set-row-info">
-            <span class="set-row-lbl">Panel Kanan (Outline &amp; Backlinks)</span>
-            <span class="set-row-sub">Tampilkan daftar isi heading &amp; halaman terkait di sisi kanan</span>
+            <span class="set-row-lbl">${escapeHtml(t("setOutlineLabel"))}</span>
+            <span class="set-row-sub">${escapeHtml(t("setOutlineSub"))}</span>
           </div>
           <input type="checkbox" data-set-pstyle="showOutline"${pageStyle.showOutline ? " checked" : ""} />
         </label>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Bagian Sidebar</div>
+        <div class="set-group-title">${escapeHtml(t("setSidebarTitle"))}</div>
         <label class="set-row" style="cursor:pointer">
-          <div class="set-row-info"><span class="set-row-lbl">Agenda mendatang</span><span class="set-row-sub">Tugas &amp; jadwal terdekat di sidebar</span></div>
+          <div class="set-row-info"><span class="set-row-lbl">${escapeHtml(t("upcomingAgenda"))}</span><span class="set-row-sub">${escapeHtml(t("setUpcomingSub"))}</span></div>
           <input type="checkbox" data-set-sidepref="showUpcoming"${sidebarPrefs.showUpcoming ? " checked" : ""} />
         </label>
         <label class="set-row" style="cursor:pointer">
-          <div class="set-row-info"><span class="set-row-lbl">Terbaru (Recents)</span><span class="set-row-sub">Halaman yang baru dibuka</span></div>
+          <div class="set-row-info"><span class="set-row-lbl">${escapeHtml(t("recents"))}</span><span class="set-row-sub">${escapeHtml(t("setRecentsSub"))}</span></div>
           <input type="checkbox" data-set-sidepref="showRecents"${sidebarPrefs.showRecents ? " checked" : ""} />
         </label>
         <label class="set-row" style="cursor:pointer">
-          <div class="set-row-info"><span class="set-row-lbl">Favorit</span><span class="set-row-sub">Daftar halaman berbintang</span></div>
+          <div class="set-row-info"><span class="set-row-lbl">${escapeHtml(t("favorites"))}</span><span class="set-row-sub">${escapeHtml(t("setFavsSub"))}</span></div>
           <input type="checkbox" data-set-sidepref="showFavs"${sidebarPrefs.showFavs ? " checked" : ""} />
         </label>
       </div>`;
@@ -9904,18 +9957,18 @@ function renderSettingsModal(): void {
     const e2eeOn = Boolean(getE2eePassphrase());
     setBodyEl.innerHTML = `
       <div class="set-group">
-        <div class="set-group-title">Sinkronisasi Supabase Cloud (Opsional)</div>
-        <div class="set-group-desc">${cloudUser ? `Terhubung sebagai <b>${escapeHtml(cloudUser.email ?? "")}</b>. Data disinkronkan secara aman dengan Row-Level Security.` : "Saat ini bekerja 100% lokal (offline-first). Masuk akun Cloud jika ingin sinkronisasi Laptop &amp; Android."}</div>
+        <div class="set-group-title">${escapeHtml(t("setCloudTitle"))}</div>
+        <div class="set-group-desc">${cloudUser ? `${escapeHtml(t("setCloudConnected"))} <b>${escapeHtml(cloudUser.email ?? "")}</b>. ${escapeHtml(t("setCloudConnectedSub"))}` : escapeHtml(t("setCloudOffline"))}</div>
         <div class="set-action-grid">
-          <button type="button" class="set-action-btn" data-set-act="open-cloud">☁️ ${cloudUser ? "Kelola Akun &amp; Sync" : "Masuk / Daftar Cloud"}</button>
-          ${cloudUser ? `<button type="button" class="set-action-btn" data-set-act="sync-now">🔄 Sinkronkan Sekarang</button>` : ""}
+          <button type="button" class="set-action-btn" data-set-act="open-cloud">☁️ ${escapeHtml(cloudUser ? t("setCloudManage") : t("setCloudSignIn"))}</button>
+          ${cloudUser ? `<button type="button" class="set-action-btn" data-set-act="sync-now">🔄 ${escapeHtml(t("setCloudSyncNow"))}</button>` : ""}
         </div>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Enkripsi End-to-End Rust (AES-256-GCM)</div>
-        <div class="set-group-desc">Kunci sandi hanya disimpan di perangkatmu — data dienkripsi di mesin Rust sebelum dikirim ke Cloud. Status saat ini: <b>${e2eeOn ? "Aktif 🔐" : "Nonaktif"}</b>.</div>
+        <div class="set-group-title">${escapeHtml(t("setE2eeTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setE2eeDesc"))} <b>${escapeHtml(e2eeOn ? t("setE2eeActive") : t("setE2eeOff"))}</b>.</div>
         <div class="set-action-grid">
-          <button type="button" class="set-action-btn" data-set-act="set-e2ee">🔐 ${e2eeOn ? "Ubah / Nonaktifkan Kunci E2EE" : "Aktifkan Kunci E2EE"}</button>
+          <button type="button" class="set-action-btn" data-set-act="set-e2ee">🔐 ${escapeHtml(e2eeOn ? t("setE2eeBtnOn") : t("setE2eeBtnOff"))}</button>
         </div>
       </div>`;
     return;
@@ -9924,21 +9977,21 @@ function renderSettingsModal(): void {
   if (activeSettingsTab === "data") {
     setBodyEl.innerHTML = `
       <div class="set-group">
-        <div class="set-group-title">Markdown &amp; Vault (Mesin Rust)</div>
-        <div class="set-group-desc">Ekspor seluruh ruang kerja ke folder Markdown standar (kompatibel dengan Obsidian &amp; editor teks lain) atau impor file <code>.md</code>.</div>
+        <div class="set-group-title">${escapeHtml(t("setMdTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setMdDesc"))}</div>
         <div class="set-action-grid">
-          <button type="button" class="set-action-btn" data-set-act="export-all">🗂 Ekspor Semua ke Markdown</button>
-          <button type="button" class="set-action-btn" data-set-act="import-md">📥 Impor dari Markdown</button>
+          <button type="button" class="set-action-btn" data-set-act="export-all">🗂 ${escapeHtml(t("setExportAll"))}</button>
+          <button type="button" class="set-action-btn" data-set-act="import-md">📥 ${escapeHtml(t("setImportMd"))}</button>
         </div>
       </div>
       <div class="set-group">
-        <div class="set-group-title">Cadangan SQLite &amp; Terenkripsi AES-256</div>
-        <div class="set-group-desc">Simpan salinan penuh database lokal <code>.db</code> atau arsip terenkripsi <code>.ennoia-enc</code> yang aman disimpan di USB/Google Drive.</div>
+        <div class="set-group-title">${escapeHtml(t("setDbTitle"))}</div>
+        <div class="set-group-desc">${escapeHtml(t("setDbDesc"))}</div>
         <div class="set-action-grid">
-          <button type="button" class="set-action-btn" data-set-act="backup-db">💾 Cadangkan Basis Data (.db)</button>
-          <button type="button" class="set-action-btn" data-set-act="restore-db">♻ Pulihkan Basis Data (.db)</button>
-          <button type="button" class="set-action-btn" data-set-act="backup-e2ee">🔐 Ekspor Terenkripsi (.ennoia-enc)</button>
-          <button type="button" class="set-action-btn" data-set-act="restore-e2ee">🔓 Pulihkan Terenkripsi</button>
+          <button type="button" class="set-action-btn" data-set-act="backup-db">💾 ${escapeHtml(t("setBackupDb"))}</button>
+          <button type="button" class="set-action-btn" data-set-act="restore-db">♻ ${escapeHtml(t("setRestoreDb"))}</button>
+          <button type="button" class="set-action-btn" data-set-act="backup-e2ee">🔐 ${escapeHtml(t("setBackupE2ee"))}</button>
+          <button type="button" class="set-action-btn" data-set-act="restore-e2ee">🔓 ${escapeHtml(t("setRestoreE2ee"))}</button>
         </div>
       </div>`;
     return;
@@ -9950,15 +10003,14 @@ function renderSettingsModal(): void {
         <span class="onb-logo">${ICONS.ennoiaLogo}</span>
         <div>
           <div style="font-size:16px;font-weight:700">ἔννοια — Ennoia v0.1.0</div>
-          <div style="font-size:12.5px;color:var(--faint)">Local-First Knowledge Workspace · Rust + Tauri 2 + SQLite</div>
+          <div style="font-size:12.5px;color:var(--faint)">${escapeHtml(t("setAboutSub"))}</div>
         </div>
       </div>
-      <div class="set-group-desc" style="margin-top:6px">
-        Mesin komputasi native Rust aktif: <b>SQLite FTS5 BM25 Search</b>, <b>Markdown/Vault Exporter</b>, <b>Force-Directed &amp; DAG Graph Layout</b>, dan <b>AES-256-GCM + PBKDF2 E2EE</b>.
-      </div>
+      <div class="set-group-desc" style="margin-top:6px">${escapeHtml(t("setAboutEngines"))}</div>
       <div class="set-action-grid">
-        <button type="button" class="set-action-btn" data-set-act="shortcuts">⌨️ Pintasan Papan Tik (Ctrl+/)</button>
-        <a class="set-action-btn" href="https://github.com/hilalhibrizii/ennoia" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 GitHub Open Source</a>
+        <button type="button" class="set-action-btn" data-set-act="open-voice">🎧 ${escapeHtml(t("setVoiceBtn"))}</button>
+        <button type="button" class="set-action-btn" data-set-act="shortcuts">⌨️ ${escapeHtml(t("setShortcutsBtn"))}</button>
+        <a class="set-action-btn" href="https://github.com/hilalhibrizii/ennoia" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 ${escapeHtml(t("setGithubBtn"))}</a>
       </div>
     </div>`;
 }
@@ -9975,6 +10027,12 @@ settingsModalEl.addEventListener("click", (e) => {
   if (tabBtn?.dataset.setTab) {
     activeSettingsTab = tabBtn.dataset.setTab as SettingsTabId;
     renderSettingsModal();
+    return;
+  }
+  const langBtn = target.closest<HTMLButtonElement>("[data-set-lang]");
+  if (langBtn?.dataset.setLang) {
+    const l = langBtn.dataset.setLang;
+    if (l === "en" || l === "id") switchLanguage(l);
     return;
   }
   const modeBtn = target.closest<HTMLButtonElement>("[data-set-mode]");
@@ -10054,6 +10112,9 @@ settingsModalEl.addEventListener("click", (e) => {
     } else if (act === "restore-e2ee") {
       closeSettings();
       void restoreEncryptedE2ee();
+    } else if (act === "open-voice") {
+      closeSettings();
+      voice?.toggle();
     } else if (act === "shortcuts") {
       closeSettings();
       toggleShortcutsModal(true);
@@ -10124,6 +10185,7 @@ onbFormEl.addEventListener("submit", (e) => {
 
 async function init(): Promise<void> {
   initTheme();
+  applyI18nToDom();
   applyPageStyle();
   if (isMobileViewport()) {
     setMobileSidebarOpen(false);
