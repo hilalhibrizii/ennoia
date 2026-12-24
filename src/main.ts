@@ -95,9 +95,9 @@ type ThemeMode = "light" | "dark" | "system";
 type DarkStyleId = "obsidian" | "aurora" | "emerald" | "graphite" | "amoled";
 
 const DARK_STYLES: Array<{ id: DarkStyleId; label: string; bg: string; glow: string }> = [
+  { id: "obsidian", label: "Obsidian Black", bg: "#121214", glow: "#22242a" },
   { id: "graphite", label: "Graphite Matte", bg: "#191919", glow: "#525252" },
   { id: "amoled", label: "Pitch OLED", bg: "#000000", glow: "#3f3f46" },
-  { id: "obsidian", label: "Charcoal Soft", bg: "#161616", glow: "#525252" },
   { id: "emerald", label: "Emerald Nocturne", bg: "#091110", glow: "#10b981" },
   { id: "aurora", label: "Aurora Nebula", bg: "#0c0e1a", glow: "#a855f7" },
 ];
@@ -129,7 +129,8 @@ app.innerHTML = `
   <aside id="sidebar">
     <div class="side-head notion-side-head">
       <div class="side-head-left">
-        <span class="brand-mark notion-mark" title="Ennoia">${ICONS.ennoiaLogo}</span>
+        <span class="brand-mark notion-mark" title="ἔννοια — Ennoia">${ICONS.ennoiaLogo}</span>
+        <span class="brand-wordmark">ἔννοια</span>
         <button id="sidebar-collapse" type="button" class="icon-btn sm" title="Sembunyikan sidebar (Ctrl+\\)" aria-label="Sembunyikan sidebar">${ICONS.sidebarToggle}</button>
       </div>
       <div class="side-head-actions">
@@ -390,6 +391,7 @@ app.innerHTML = `
       </div>
       <div id="global-map-host" class="global-map-host"></div>
     </div>
+    <div id="birthday-banner" class="bday-banner" hidden></div>
     <div id="page-scroll">
       <div id="page-cover" class="page-cover" hidden>
         <img id="page-cover-img" alt="Sampul halaman" />
@@ -598,6 +600,57 @@ app.innerHTML = `
     </div>
   </div>
   <div id="mobile-backdrop" class="mobile-backdrop" hidden></div>
+  <div id="onboarding-modal" class="onb-backdrop" hidden role="dialog" aria-modal="true" aria-label="Pengaturan Awal Ennoia">
+    <div class="onb-card">
+      <div class="onb-brand">
+        <span class="onb-logo">${ICONS.ennoiaLogo}</span>
+        <div>
+          <h2 class="onb-title" id="onb-heading">ἔννοια — Selamat datang</h2>
+          <p class="onb-sub" id="onb-sub">Pilih tampilan favoritmu dan kenalan singkat sebelum mulai.</p>
+        </div>
+      </div>
+      <form id="onb-form" class="auth-form">
+        <div>
+          <div class="onb-sec-label">1. Pilih Tema Default</div>
+          <div class="onb-theme-grid" role="group" aria-label="Pilih tema tampilan">
+            <button type="button" class="onb-theme-card" data-onb-theme="light">
+              <span class="onb-preview p-light"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
+              <span class="onb-t-name">Warm Pure</span>
+              <span class="onb-t-desc">Terang & bersih</span>
+            </button>
+            <button type="button" class="onb-theme-card" data-onb-theme="dark">
+              <span class="onb-preview p-dark"><span class="p-side"></span><span class="p-body"><span class="p-line"></span><span class="p-line sm"></span></span></span>
+              <span class="onb-t-name">Obsidian</span>
+              <span class="onb-t-desc">Gelap & fokus</span>
+            </button>
+            <button type="button" class="onb-theme-card" data-onb-theme="system">
+              <span class="onb-preview p-sys"><span class="p-side"></span><span class="p-body"></span></span>
+              <span class="onb-t-name">Sistem</span>
+              <span class="onb-t-desc">Ikuti perangkat</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="onb-sec-label">2. Identitas Lokal</div>
+          <div class="onb-fields">
+            <label class="onb-field">
+              <span>Nama panggilan</span>
+              <input id="onb-name" type="text" name="name" placeholder="Contoh: Hilal" maxlength="60" required autocomplete="off" />
+            </label>
+            <label class="onb-field">
+              <span>Tanggal lahir (opsional)</span>
+              <input id="onb-birthday" type="date" name="birthday" />
+            </label>
+          </div>
+        </div>
+        <div class="onb-privacy">🔒 Hanya disimpan secara lokal di penyimpanan perangkat ini — tidak pernah dikirim ke server mana pun. Tanggal lahir dipakai semata-mata untuk ucapan ulang tahun di ruang kerjamu.</div>
+        <div class="onb-actions">
+          <button type="button" id="onb-cancel" class="bday-close" hidden>Batal</button>
+          <button type="submit" id="onb-submit" class="onb-submit">Mulai Workspace →</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <div id="auth-modal" class="quick-backdrop" hidden role="dialog" aria-modal="true" aria-label="Akun & Sinkronisasi Cloud">
     <div class="auth-card">
       <div class="tpl-head">
@@ -982,13 +1035,13 @@ function setAccent(id: string): void {
 
 function initTheme(): void {
   themeMode = storedTheme();
-  if (!localStorage.getItem("ennoia.darkInitV3")) {
-    localStorage.setItem("ennoia.darkInitV3", "1");
-    localStorage.setItem(DARK_STYLE_KEY, "graphite");
+  if (!localStorage.getItem("ennoia.darkInitV4")) {
+    localStorage.setItem("ennoia.darkInitV4", "1");
+    localStorage.setItem(DARK_STYLE_KEY, "obsidian");
     localStorage.setItem(ACCENT_KEY, "neutral");
   }
   const storedStyle = localStorage.getItem(DARK_STYLE_KEY);
-  darkStyleId = DARK_STYLES.some((d) => d.id === storedStyle) ? (storedStyle as DarkStyleId) : "graphite";
+  darkStyleId = DARK_STYLES.some((d) => d.id === storedStyle) ? (storedStyle as DarkStyleId) : "obsidian";
   const storedAccent = localStorage.getItem(ACCENT_KEY) ?? "neutral";
   accentId = ACCENTS.some((a) => a.id === storedAccent) ? storedAccent : "neutral";
   applyTheme();
@@ -3633,15 +3686,17 @@ interface PageStylePrefs {
 
 function loadPageStyle(): PageStylePrefs {
   try {
-    const raw = JSON.parse(localStorage.getItem(PAGE_STYLE_KEY) ?? "{}") as Partial<PageStylePrefs>;
+    const rawStr = localStorage.getItem(PAGE_STYLE_KEY);
+    const raw = rawStr ? (JSON.parse(rawStr) as Partial<PageStylePrefs>) : {};
+    const defaultOutline = window.innerWidth >= 1120;
     return {
       font: raw.font === "serif" || raw.font === "mono" ? raw.font : "sans",
       smallText: Boolean(raw.smallText),
       fullWidth: Boolean(raw.fullWidth),
-      showOutline: Boolean(raw.showOutline),
+      showOutline: typeof raw.showOutline === "boolean" ? raw.showOutline : defaultOutline,
     };
   } catch {
-    return { font: "sans", smallText: false, fullWidth: false, showOutline: false };
+    return { font: "sans", smallText: false, fullWidth: false, showOutline: window.innerWidth >= 1120 };
   }
 }
 
@@ -3717,29 +3772,78 @@ styleOutlineEl.addEventListener("change", () => {
   savePageStyle();
 });
 
+let outlineBacklinkReq = 0;
+
 function renderOutline(): void {
   const isDoc = Boolean(
     current && current.kind !== "db" && current.kind !== "map" && pageTab === "content" && !globalGraphOpen && !libraryOpen,
   );
-  if (!isDoc || !pageStyle.showOutline) {
+  if (!isDoc || !pageStyle.showOutline || window.innerWidth < 1120) {
     outlineBoxEl.hidden = true;
+    pageScroll.classList.remove("has-right-rail");
     return;
   }
+  const pageId = current!.id;
   const items = extractOutline(editor.blocks);
   outlineBoxEl.hidden = false;
-  outlineBoxEl.innerHTML =
-    `<div class="outline-head">Daftar isi</div>` +
+  pageScroll.classList.add("has-right-rail");
+  const outlineHtml =
+    `<div class="outline-head">Outline</div>` +
     (items.length === 0
-      ? `<div class="outline-empty">Tambah Judul (H1–H3) untuk membuat daftar isi otomatis.</div>`
+      ? `<div class="outline-empty">Tambah Judul (H1–H3) untuk daftar isi otomatis.</div>`
       : items
           .map(
             (h) =>
               `<button type="button" class="outline-item lv-${h.level}" data-outline-id="${escapeHtml(h.id)}" title="${escapeHtml(h.text)}">${escapeHtml(h.text)}</button>`,
           )
           .join(""));
+  outlineBoxEl.innerHTML = `${outlineHtml}<div class="outline-divider"></div><div class="outline-head">Backlinks</div><div id="outline-backlinks" class="outline-empty">Memuat…</div>`;
+
+  const token = ++outlineBacklinkReq;
+  void api
+    .listPageRelations(pageId)
+    .then((rel) => {
+      if (token !== outlineBacklinkReq || current?.id !== pageId) return;
+      const box = outlineBoxEl.querySelector<HTMLElement>("#outline-backlinks");
+      if (!box) return;
+      const linkedIds = new Set<string>();
+      for (const r of rel.relations) {
+        if (r.sourceKind === "page" && r.sourceId !== pageId) linkedIds.add(r.sourceId);
+        if (r.targetKind === "page" && r.targetId !== pageId) linkedIds.add(r.targetId);
+      }
+      for (const a of rel.autoLinks) {
+        if (a.sourceId !== pageId) linkedIds.add(a.sourceId);
+        if (a.targetId !== pageId) linkedIds.add(a.targetId);
+      }
+      const linkedPages = Array.from(linkedIds)
+        .map((id) => pages.find((p) => p.id === id && isPageVisible(pages, p)))
+        .filter((p): p is PageMeta => Boolean(p))
+        .slice(0, 10);
+      if (linkedPages.length === 0) {
+        box.className = "outline-empty";
+        box.textContent = "Belum ada tautan balik.";
+        return;
+      }
+      box.className = "";
+      box.innerHTML = linkedPages
+        .map(
+          (p) =>
+            `<button type="button" class="backlink-item" data-backlink-id="${escapeHtml(p.id)}" title="${escapeHtml(p.title || "Tanpa judul")}"><span>${escapeHtml(p.icon || "📄")}</span><span>${escapeHtml(p.title.trim() || "Tanpa judul")}</span></button>`,
+        )
+        .join("");
+    })
+    .catch(() => {
+      const box = outlineBoxEl.querySelector<HTMLElement>("#outline-backlinks");
+      if (box) box.textContent = "Belum ada tautan balik.";
+    });
 }
 
 outlineBoxEl.addEventListener("click", (e) => {
+  const bl = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-backlink-id]");
+  if (bl?.dataset.backlinkId) {
+    void openPage(bl.dataset.backlinkId);
+    return;
+  }
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-outline-id]");
   const id = btn?.dataset.outlineId;
   if (!id) return;
@@ -3859,10 +3963,10 @@ async function openLibrary(opts: { fromHistory?: boolean } = {}): Promise<void> 
 
 function greetingId(): string {
   const h = new Date().getHours();
-  if (h < 11) return "Selamat pagi";
-  if (h < 15) return "Selamat siang";
-  if (h < 18) return "Selamat sore";
-  return "Selamat malam";
+  const base =
+    h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
+  const name = localProfile.name.trim();
+  return name ? `${base}, ${name}` : base;
 }
 
 function renderHome(): void {
@@ -6867,6 +6971,7 @@ function renderAppMenu(): void {
       (t) =>
         `<button type="button" class="menu-item app-tpl" data-template="${t.id}"><span class="app-tpl-icon">${t.icon}</span><span class="app-tpl-text"><span class="app-tpl-label">${escapeHtml(t.label)}</span><span class="app-tpl-hint">${escapeHtml(t.hint)}</span></span></button>`,
     ).join("")}
+    <button type="button" class="menu-item" data-app="local-profile">👤 Profil, Ulang Tahun & Tema Awal…</button>
     <button type="button" class="menu-item" data-app="cloud-account">☁️ Akun & Sinkronisasi Cloud…</button>
     <button type="button" class="menu-item" data-app="voice">🎧 Voice English — latihan suara…</button>
     <button type="button" class="menu-item" data-app="open-tpl-gallery">📋 Galeri Templat Notion…</button>
@@ -6983,7 +7088,8 @@ appMenu.addEventListener("click", (e) => {
   closeAppMenu();
   if (templateId) void createFromTemplate(templateId);
   else if (appAction) {
-    if (appAction === "cloud-account") openAuthModal();
+    if (appAction === "local-profile") openOnboarding(true);
+    else if (appAction === "cloud-account") openAuthModal();
     else if (appAction === "voice") voice?.toggle();
     else if (appAction === "open-tpl-gallery") openTplModal();
     else if (appAction === "new-db") void createDatabasePage();
@@ -8811,11 +8917,12 @@ function openMobileWorkspaceSheet(): void {
     <div class="m-sheet-head">
       <span class="m-ws-logo">${ICONS.ennoiaLogo}</span>
       <div class="m-sheet-col">
-        <span class="m-sheet-title">${escapeHtml(email || "Ennoia Workspace")}</span>
+        <span class="m-sheet-title">${escapeHtml(localProfile.name.trim() || email || "ἔννοια Workspace")}</span>
         <span class="m-sheet-sub">${cloudUser ? "Terhubung ke Supabase Cloud" : "Mode lokal offline · Ketuk untuk masuk Cloud"}</span>
       </div>
     </div>
     <div class="m-sheet-list">
+      <button type="button" class="m-sheet-item" data-msact="local-profile"><span class="m-ico-svg">${ICONS.home}</span><span>Profil, Ulang Tahun & Tema Awal</span></button>
       <button type="button" class="m-sheet-item" data-msact="cloud"><span class="m-ico-svg">${ICONS.cloud}</span><span>${cloudUser ? "Akun & Sinkronisasi Cloud" : "Masuk / Daftar Akun Cloud"}</span></button>
       ${cloudUser ? `<button type="button" class="m-sheet-item" data-msact="sync-now"><span class="m-ico-svg">${ICONS.history}</span><span>Sinkronkan sekarang</span></button>` : ""}
       <button type="button" class="m-sheet-item" data-msact="theme-graphite"><span class="m-ico-svg">${ICONS.moon}</span><span>Gelap Matte (Graphite)${isDark && darkStyleId === "graphite" ? " · Aktif" : ""}</span></button>
@@ -8940,7 +9047,8 @@ mobileActionSheetEl.addEventListener("click", (e) => {
     }
   }
 
-  if (act === "cloud") openAuthModal();
+  if (act === "local-profile") openOnboarding(true);
+  else if (act === "cloud") openAuthModal();
   else if (act === "sync-now") void runCloudSync("both");
   else if (act === "theme-graphite") setDarkStyle("graphite");
   else if (act === "theme-amoled") setDarkStyle("amoled");
@@ -9366,6 +9474,171 @@ async function initCloudAuth(): Promise<void> {
   }
 }
 
+// ------------------------------------------------------------------ Local Profile, First-Launch Onboarding & Birthday Greeting (Device Storage Only)
+
+const LOCAL_PROFILE_KEY = "ennoia.profile.v1";
+const BDAY_DISMISSED_KEY = "ennoia.bdayDismissedDate";
+
+interface LocalProfile {
+  name: string;
+  birthday: string; // YYYY-MM-DD (optional)
+  onboarded: boolean;
+}
+
+function loadLocalProfile(): LocalProfile {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) ?? "null") as Partial<LocalProfile> | null;
+    if (raw && typeof raw === "object") {
+      return {
+        name: typeof raw.name === "string" ? raw.name : "",
+        birthday: typeof raw.birthday === "string" ? raw.birthday : "",
+        onboarded: Boolean(raw.onboarded),
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { name: "", birthday: "", onboarded: false };
+}
+
+let localProfile: LocalProfile = loadLocalProfile();
+
+function saveLocalProfile(): void {
+  localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(localProfile));
+}
+
+const onboardingModalEl = $("#onboarding-modal");
+const onbHeadingEl = $("#onb-heading");
+const onbSubEl = $("#onb-sub");
+const onbFormEl = $<HTMLFormElement>("#onb-form");
+const onbNameEl = $<HTMLInputElement>("#onb-name");
+const onbBirthdayEl = $<HTMLInputElement>("#onb-birthday");
+const onbCancelBtn = $<HTMLButtonElement>("#onb-cancel");
+const onbSubmitBtn = $<HTMLButtonElement>("#onb-submit");
+const birthdayBannerEl = $("#birthday-banner");
+
+function todayIsoLocal(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function checkBirthdayToday(isoBirthday: string): { isToday: boolean; age: number | null } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoBirthday.trim());
+  if (!m) return { isToday: false, age: null };
+  const now = new Date();
+  const bm = Number(m[2]);
+  const bd = Number(m[3]);
+  if (now.getMonth() + 1 !== bm || now.getDate() !== bd) return { isToday: false, age: null };
+  const by = Number(m[1]);
+  const age = now.getFullYear() - by;
+  return { isToday: true, age: age > 0 && age < 130 ? age : null };
+}
+
+function renderBirthdayBanner(): void {
+  const { isToday, age } = checkBirthdayToday(localProfile.birthday);
+  const todayKey = todayIsoLocal();
+  if (!isToday || localStorage.getItem(BDAY_DISMISSED_KEY) === todayKey) {
+    birthdayBannerEl.hidden = true;
+    return;
+  }
+  const who = localProfile.name.trim() || "Sahabat Ennoia";
+  const ageTxt = age ? ` ke-${age}` : "";
+  birthdayBannerEl.hidden = false;
+  birthdayBannerEl.innerHTML = `
+    <div class="bday-banner-left">
+      <span class="bday-banner-icon" aria-hidden="true">🎂</span>
+      <div class="bday-banner-text">
+        <b>Selamat Ulang Tahun${escapeHtml(ageTxt)}, ${escapeHtml(who)}!</b>
+        <span class="bday-banner-sub">Semoga tahun ini penuh ide brilian, kesehatan, dan pencapaian hebat.</span>
+      </div>
+    </div>
+    <button type="button" class="bday-close" data-bday-close="1">Tutup</button>`;
+}
+
+birthdayBannerEl.addEventListener("click", (e) => {
+  if ((e.target as HTMLElement).closest("[data-bday-close]")) {
+    localStorage.setItem(BDAY_DISMISSED_KEY, todayIsoLocal());
+    birthdayBannerEl.hidden = true;
+  }
+});
+
+function applyProfileToUi(): void {
+  const wsLabel = appMenuBtn.querySelector<HTMLElement>(".ws-label");
+  if (wsLabel) {
+    wsLabel.textContent = localProfile.name.trim() || "ἔννοια";
+  }
+  renderBirthdayBanner();
+  if (homeOpen) renderHome();
+  renderMobileHub();
+}
+
+function syncOnboardingThemeCards(): void {
+  for (const btn of Array.from(onboardingModalEl.querySelectorAll<HTMLButtonElement>("[data-onb-theme]"))) {
+    const active = btn.dataset.onbTheme === themeMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function openOnboarding(editing = false): void {
+  onbHeadingEl.textContent = editing ? "Profil & Tema Lokal" : "ἔννοια — Selamat datang";
+  onbSubEl.textContent = editing
+    ? "Perbarui tema default, nama panggilan, atau tanggal lahirmu."
+    : "Pilih tema tampilan favoritmu dan kenalan singkat sebelum mulai.";
+  onbSubmitBtn.textContent = editing ? "Simpan Perubahan" : "Mulai Workspace →";
+  onbCancelBtn.hidden = !editing;
+  onbNameEl.value = localProfile.name;
+  onbBirthdayEl.value = localProfile.birthday;
+  syncOnboardingThemeCards();
+  onboardingModalEl.hidden = false;
+  setTimeout(() => onbNameEl.focus(), 40);
+}
+
+onboardingModalEl.addEventListener("click", (e) => {
+  const themeBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-onb-theme]");
+  if (themeBtn?.dataset.onbTheme) {
+    const mode = themeBtn.dataset.onbTheme;
+    if (mode === "light" || mode === "dark" || mode === "system") {
+      if (mode === "dark") {
+        darkStyleId = "obsidian";
+        localStorage.setItem(DARK_STYLE_KEY, "obsidian");
+      }
+      setThemeMode(mode);
+      syncOnboardingThemeCards();
+    }
+    return;
+  }
+  if (e.target === onboardingModalEl && localProfile.onboarded) {
+    onboardingModalEl.hidden = true;
+  }
+});
+
+onbCancelBtn.addEventListener("click", () => {
+  onboardingModalEl.hidden = true;
+});
+
+onbFormEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = onbNameEl.value.trim();
+  if (!name) {
+    onbNameEl.focus();
+    return;
+  }
+  localProfile = {
+    name,
+    birthday: onbBirthdayEl.value.trim(),
+    onboarded: true,
+  };
+  saveLocalProfile();
+  onboardingModalEl.hidden = true;
+  applyProfileToUi();
+  const { isToday } = checkBirthdayToday(localProfile.birthday);
+  toast(isToday ? `🎂 Selamat ulang tahun, ${name}!` : `Selamat datang, ${name}!`);
+});
+
 // ------------------------------------------------------------------ init
 
 async function init(): Promise<void> {
@@ -9408,6 +9681,10 @@ async function init(): Promise<void> {
   }
   renderSidebar();
   updateNavButtons();
+  applyProfileToUi();
+  if (!localProfile.onboarded) {
+    openOnboarding(false);
+  }
   void initCloudAuth();
 }
 

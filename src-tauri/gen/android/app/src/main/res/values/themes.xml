@@ -1,7 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.ennoia" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">#191919</item>
-        <item name="android:statusBarColor">#191919</item>
-        <item name="android:navigationBarColor">#191919</item>
+        <item name="android:windowBackground">#121214</item>
+        <item name="android:statusBarColor">#121214</item>
+        <item name="android:navigationBarColor">#121214</item>
     </style>
 </resources>

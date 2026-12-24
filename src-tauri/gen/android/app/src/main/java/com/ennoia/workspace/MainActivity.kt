@@ -15,7 +15,7 @@ class MainActivity : TauriActivity() {
   private var currentWebView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    val surfaceColor = Color.parseColor("#191919")
+    val surfaceColor = Color.parseColor("#121214")
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(surfaceColor),
       navigationBarStyle = SystemBarStyle.dark(surfaceColor)
@@ -63,7 +63,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     currentWebView = webView
-    webView.setBackgroundColor(Color.parseColor("#191919"))
+    webView.setBackgroundColor(Color.parseColor("#121214"))
     webView.overScrollMode = View.OVER_SCROLL_NEVER
   }
 

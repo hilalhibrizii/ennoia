@@ -53,11 +53,5 @@ export const ICONS = {
   arrowLeft: svg(`<line x1="14.5" y1="9" x2="3.5" y2="9"/><path d="M8 4.5 3.5 9 8 13.5"/>`, 19),
   cloud: svg(`<path d="M5.2 13.8h8.1a3.2 3.2 0 0 0 .5-6.36A4.6 4.6 0 0 0 4.9 6.6a3.4 3.4 0 0 0 .3 7.2Z"/>`, 18),
   inbox: svg(`<rect x="2.5" y="3.2" width="13" height="11.6" rx="2"/><path d="M2.5 10.2h3.7l1.3 1.8h3l1.3-1.8h3.7"/>`, 18),
-  ennoiaLogo: `<svg class="ennoia-mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#232325" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
-    <path d="M21.5 9.5H12.2C10.98 9.5 10 10.48 10 11.7V20.3C10 21.52 10.98 22.5 12.2 22.5H21.5" stroke="#F3F2EF" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="10.2" y1="16" x2="17.8" y2="16" stroke="#F3F2EF" stroke-width="2.35" stroke-linecap="round"/>
-    <circle cx="21.5" cy="16" r="2.35" fill="#F3F2EF"/>
-    <circle cx="21.5" cy="9.5" r="1.45" fill="#10B981"/>
-  </svg>`,
+  ennoiaLogo: `<span class="ennoia-mark-wrap" aria-hidden="true"><img class="ennoia-mark-img mark-light" src="/ennoia-mark-light.png" alt="Ennoia" /><img class="ennoia-mark-img mark-dark" src="/ennoia-mark-dark.png" alt="Ennoia" /></span>`,
 };
