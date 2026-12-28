@@ -36,9 +36,13 @@
 | :---: | :---: |
 | <img src="docs/showcase/ennoia-portfolio-light.png" alt="Ennoia Warm Chalk Light Mode" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-dark.png" alt="Ennoia Obsidian Dark Mode" width="100%" /> |
 
-| Per-Project Graph &amp; Side Peek | Android App &amp; Native Home Screen Widgets |
+| Per-Project Graph (Warm Chalk) | Per-Project Graph (Obsidian Dark) |
 | :---: | :---: |
-| <img src="docs/showcase/ennoia-portfolio-graph-dark.png" alt="Ennoia Per-Project Graph & Relation Map" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-mobile-dual.png" alt="Ennoia Android App & Home Screen Widgets" width="100%" /> |
+| <img src="docs/showcase/ennoia-portfolio-graph-light.png" alt="Ennoia Per-Project Graph Warm Chalk" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-graph-dark.png" alt="Ennoia Per-Project Graph Obsidian Dark" width="100%" /> |
+
+| Android App &amp; Native Home Screen Widgets | Brand Overview Banner |
+| :---: | :---: |
+| <img src="docs/showcase/ennoia-portfolio-mobile-dual.png" alt="Ennoia Android App & Home Screen Widgets" width="100%" /> | <img src="docs/showcase/ennoia-brand-banner.jpg" alt="Ennoia Brand Banner" width="100%" /> |
 
 ---
 

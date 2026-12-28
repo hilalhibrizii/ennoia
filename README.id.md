@@ -26,9 +26,13 @@
 | :---: | :---: |
 | <img src="docs/showcase/ennoia-portfolio-light.png" alt="Ennoia Warm Chalk Light Mode" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-dark.png" alt="Ennoia Obsidian Dark Mode" width="100%" /> |
 
-| Peta Relasi &amp; Graph per Project | Aplikasi Android &amp; Widget Layar Utama |
+| Peta Relasi &amp; Graph (*Warm Chalk*) | Peta Relasi &amp; Graph (*Obsidian Dark*) |
 | :---: | :---: |
-| <img src="docs/showcase/ennoia-portfolio-graph-dark.png" alt="Ennoia Per-Project Graph" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-mobile-dual.png" alt="Ennoia Android & Home Screen Widgets" width="100%" /> |
+| <img src="docs/showcase/ennoia-portfolio-graph-light.png" alt="Ennoia Graph Warm Chalk" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-graph-dark.png" alt="Ennoia Graph Obsidian Dark" width="100%" /> |
+
+| Aplikasi Android &amp; Widget Layar Utama | Banner Brand Ennoia |
+| :---: | :---: |
+| <img src="docs/showcase/ennoia-portfolio-mobile-dual.png" alt="Ennoia Android & Home Screen Widgets" width="100%" /> | <img src="docs/showcase/ennoia-brand-banner.jpg" alt="Banner Brand Ennoia" width="100%" /> |
 
 ---
 
