@@ -373,7 +373,29 @@ export const api = {
     invoke<void>("export_encrypted_backup", { destPath, passphrase }),
   importEncryptedBackup: (srcPath: string, passphrase: string) =>
     invoke<SyncImportStats>("import_encrypted_backup", { srcPath, passphrase }),
+  dictLookup: (query: string, sourceLang: string, targetLang: string) =>
+    invoke<DictLookupResult>("dict_lookup", { query, sourceLang, targetLang }),
+  dictTtsAudio: (text: string, lang: string, slow = false) =>
+    invoke<string>("dict_tts_audio", { text, lang, slow }),
 };
+
+export interface DictMeaning {
+  partOfSpeech: string;
+  terms: string[];
+}
+
+export interface DictLookupResult {
+  query: string;
+  detectedLang: string;
+  targetLang: string;
+  translation: string;
+  sourcePhonetic: string;
+  targetPhonetic: string;
+  ipa: string;
+  definition: string;
+  example: string;
+  meanings: DictMeaning[];
+}
 
 export interface VaultExportStats {
   filesWritten: number;

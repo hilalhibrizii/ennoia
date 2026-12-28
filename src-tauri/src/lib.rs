@@ -1,5 +1,6 @@
 mod crypto;
 mod db;
+mod dict_engine;
 mod graph_engine;
 mod markdown_engine;
 mod search;
@@ -817,6 +818,20 @@ fn import_encrypted_backup(
     db::import_sync_bundle(&mut conn, bundle, true).map_err(db_err)
 }
 
+#[tauri::command]
+fn dict_lookup(
+    query: String,
+    source_lang: String,
+    target_lang: String,
+) -> CmdResult<dict_engine::DictLookupResult> {
+    dict_engine::lookup(&query, &source_lang, &target_lang)
+}
+
+#[tauri::command]
+fn dict_tts_audio(text: String, lang: String, slow: bool) -> CmdResult<String> {
+    dict_engine::tts_audio(&text, &lang, slow)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -898,7 +913,9 @@ pub fn run() {
             encrypt_e2ee_payload,
             decrypt_e2ee_payload,
             export_encrypted_backup,
-            import_encrypted_backup
+            import_encrypted_backup,
+            dict_lookup,
+            dict_tts_audio
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan Ennoia");

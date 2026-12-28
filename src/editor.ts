@@ -85,6 +85,7 @@ export interface EditorHost {
   renderInlineDb?(dbPage: PageMeta, container: HTMLElement): void;
 
   onSpeak?(text: string): void;
+  onDictionary?(text: string): void;
 }
 
 type CaretPlace = "start" | "end";
@@ -432,7 +433,8 @@ export class Editor {
       <button type="button" class="fb-btn" data-fmt="hiliteColor" title="Sorot kuning">🖍</button>
       <input type="color" class="fb-color" data-fmt="foreColor" value="#e11d48" title="Warna teks" aria-label="Warna teks" />
       <button type="button" class="fb-btn" data-fmt="link" title="Tautan (Ctrl+K)">🔗</button>
-      <button type="button" class="fb-btn" data-fmt="speak" title="Bacakan teks terpilih (Voice English)">🔊</button>
+      <button type="button" class="fb-btn" data-fmt="speak" title="Native Pronunciation (Auto Language)">🔊</button>
+      <button type="button" class="fb-btn" data-fmt="dict" title="E-Dictionary &amp; Pronunciation (Ctrl+Shift+D)">📖</button>
       <div class="fb-link" hidden>
         <input type="text" class="fb-link-input" placeholder="Tempel tautan, lalu Enter" spellcheck="false" />
       </div>`;
@@ -3023,6 +3025,17 @@ export class Editor {
   }
 
   private applyFormat(cmd: string, value?: string): void {
+    if (cmd === "dict") {
+      const selected = window.getSelection()?.toString().trim() ?? "";
+      this.barEl.hidden = true;
+      this.host.onDictionary?.(selected);
+      return;
+    }
+    if (cmd === "speak") {
+      const selected = window.getSelection()?.toString().trim() ?? "";
+      if (selected) this.host.onSpeak?.(selected);
+      return;
+    }
     if (this.readOnly) return;
     if (cmd === "link") {
       this.showLinkRow();
@@ -3033,11 +3046,6 @@ export class Editor {
         this.barEl.hidden = true;
         this.triggerInlineMathShortcut(this.activeTextEl);
       }
-      return;
-    }
-    if (cmd === "speak") {
-      const selected = window.getSelection()?.toString().trim() ?? "";
-      if (selected) this.host.onSpeak?.(selected);
       return;
     }
     const sel = window.getSelection();

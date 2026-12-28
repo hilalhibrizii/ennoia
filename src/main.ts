@@ -19,6 +19,7 @@ import {
 } from "./api.ts";
 import { buildAllPagesContext } from "./ai.ts";
 import { ChatPanel } from "./chat.ts";
+import { DictionaryModal, speakTextNative } from "./dictionary.ts";
 import { Editor, type PickedFile, type PickedImage } from "./editor.ts";
 import { RelationMapView } from "./graph.ts";
 import { applyI18nToDom, getLang, LANGUAGES, setLang, t, type Lang } from "./i18n.ts";
@@ -173,6 +174,10 @@ app.innerHTML = `
       <button id="side-voice-btn" type="button" class="tree-row side-nav-btn" title="Voice English — listen & speaking practice" aria-expanded="false">
         <span class="nav-svg" aria-hidden="true">🎧</span>
         <span class="tree-title" data-i18n="voiceEnglish">${t("voiceEnglish")}</span>
+      </button>
+      <button id="side-dict-btn" type="button" class="tree-row side-nav-btn" title="E-Dictionary & Native Pronunciation (Ctrl+Shift+D)">
+        <span class="nav-svg" aria-hidden="true">📖</span>
+        <span class="tree-title">E-Dictionary</span>
       </button>
       <button id="library-btn" type="button" class="tree-row side-nav-btn" title="Library — Recents, Favorites, Databases & All pages">
         <span class="nav-svg">${ICONS.library}</span>
@@ -3182,7 +3187,8 @@ const editor = new Editor(blocksEl, {
     api.openAttachment(stored).catch((e) => toast(typeof e === "string" && e ? e : "Tidak dapat membuka lampiran"));
   },
   copyText,
-  onSpeak: (text) => voice.openAndSpeak(text),
+  onSpeak: (text) => void speakTextNative(text, "auto", false, toast),
+  onDictionary: (text) => dictModal.open(text),
   renderInlineDb: (dbPage, box) => renderInlineDatabase(dbPage, box),
 });
 wireInlineDbEvents(blocksEl);
@@ -3276,7 +3282,8 @@ const peekEditor = new Editor(peekBlocksEl, {
     api.openAttachment(stored).catch((e) => toast(typeof e === "string" && e ? e : "Tidak dapat membuka lampiran"));
   },
   copyText,
-  onSpeak: (text) => voice.openAndSpeak(text),
+  onSpeak: (text) => void speakTextNative(text, "auto", false, toast),
+  onDictionary: (text) => dictModal.open(text),
   renderInlineDb: (dbPage, box) => renderInlineDatabase(dbPage, box),
 });
 wireInlineDbEvents(peekBlocksEl);
@@ -7495,6 +7502,10 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (e.key === "Escape") {
+    if (dictModal.isOpen()) {
+      dictModal.close();
+      return;
+    }
     if (!settingsModalEl.hidden) {
       closeSettings();
       return;
@@ -7585,6 +7596,13 @@ document.addEventListener("keydown", (e) => {
     sideCollapsed = !sideCollapsed;
     localStorage.setItem(SIDE_KEY, sideCollapsed ? "1" : "0");
     applySidebarCollapsed();
+    return;
+  }
+
+  if (key === "d" && e.shiftKey) {
+    e.preventDefault();
+    const sel = window.getSelection()?.toString().trim() ?? "";
+    dictModal.open(sel);
     return;
   }
 
@@ -8926,6 +8944,7 @@ function openMobileWorkspaceSheet(): void {
       <button type="button" class="m-sheet-item" data-msact="new-db"><span class="m-ico-svg">${ICONS.database}</span><span>Buat Database baru</span></button>
       <button type="button" class="m-sheet-item" data-msact="new-map"><span class="m-ico-svg">${ICONS.map}</span><span>Buat Peta Relasi baru</span></button>
       <button type="button" class="m-sheet-item" data-msact="trash-open"><span class="m-ico-svg">${ICONS.trash}</span><span>Buka Sampah</span></button>
+      <button type="button" class="m-sheet-item" data-msact="open-dict"><span class="m-ico-svg" aria-hidden="true">📖</span><span>E-Dictionary &amp; Pelafalan</span></button>
       <button type="button" class="m-sheet-item" data-msact="voice"><span class="m-ico-svg" aria-hidden="true">🎧</span><span>Voice English — latihan suara</span></button>
     </div>`;
   mobileActionSheetEl.hidden = false;
@@ -9058,6 +9077,8 @@ mobileActionSheetEl.addEventListener("click", (e) => {
     void createMapPage(null);
   } else if (act === "trash-open") {
     openMobileTrashSheet();
+  } else if (act === "open-dict") {
+    dictModal.open();
   } else if (act === "voice") {
     voice?.toggle();
   } else if (act === "sec-new-page" && targetId) {
@@ -9117,6 +9138,10 @@ mobileMenuBtn.addEventListener("click", () => {
 mobileBackdropEl.addEventListener("click", () => setMobileSidebarOpen(false));
 
 (window as unknown as { __ennoiaHandleBack?: () => boolean }).__ennoiaHandleBack = () => {
+  if (dictModal.isOpen()) {
+    dictModal.close();
+    return true;
+  }
   if (!settingsModalEl.hidden) {
     closeSettings();
     return true;
@@ -9667,6 +9692,26 @@ function settingsTabTitle(tab: SettingsTabId): string {
 }
 
 const sideSettingsBtn = $<HTMLButtonElement>("#side-settings-btn");
+const sideDictBtn = $<HTMLButtonElement>("#side-dict-btn");
+const dictModal = new DictionaryModal({
+  onToast: (msg) => toast(msg),
+  onSaveFlashcard: (tag, q, a) => {
+    flashcards.unshift({
+      id: `fc_${Date.now()}`,
+      tag,
+      q,
+      a,
+      mastered: false,
+    });
+    saveFlashcards();
+    renderMobileHub();
+    toast("Tersimpan ke Flashcard Active Recall");
+  },
+});
+sideDictBtn.addEventListener("click", () => {
+  const sel = window.getSelection()?.toString().trim() ?? "";
+  dictModal.open(sel);
+});
 const settingsModalEl = $("#settings-modal");
 const setTitleEl = $("#set-title");
 const setBodyEl = $("#set-body");

@@ -27,3 +27,5 @@ pbkdf2 = { version = "0.12", features = ["simple"] }
 sha2 = "0.10"
 hmac = "0.12"
 getrandom = "0.2"
+ureq = { version = "2", features = ["json"] }
+urlencoding = "2"
