@@ -1,16 +1,18 @@
 <div align="center">
   <img src="public/ennoia-app-icon.png" alt="Ennoia Logo" width="128" height="128" />
-  <h1>Ennoia</h1>
+  <h1>ἔννοια — Ennoia</h1>
   <p>
     <a href="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml"><img src="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/hilalhibrizii/ennoia/releases"><img src="https://img.shields.io/github/v/release/hilalhibrizii/ennoia?include_prereleases" alt="Release" /></a>
+    <a href="https://github.com/Ayalna-Inovasi-Group/ennoia/releases"><img src="https://img.shields.io/github/v/release/Ayalna-Inovasi-Group/ennoia?include_prereleases" alt="Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   </p>
   <p>
-    <strong>Local-first, cross-platform knowledge workspace combining Notion-style blocks &amp; databases with Obsidian-style per-project Graphs, native Android Home Screen Widgets, and optional end-to-end RLS Cloud Sync.</strong>
+    <strong>Think clearly. Build calmly.</strong><br/>
+    Local-first, cross-platform knowledge workspace &amp; study companion built with <strong>Rust, Tauri 2 &amp; SQLite</strong> — structured blocks, offline KaTeX math, multi-view databases, per-project visual graphs, native Android Home Screen Widgets, and AES-256-GCM E2EE sync.
   </p>
   <p>
     <a href="README.id.md">Baca dalam Bahasa Indonesia</a> ·
+    <a href="#visual-showcase">Showcase</a> ·
     <a href="#features">Features</a> ·
     <a href="#getting-started">Getting Started</a> ·
     <a href="#optional-cloud-sync-supabase">Cloud Sync</a> ·
@@ -18,15 +20,33 @@
   </p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/ennoia-portfolio-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/showcase/ennoia-portfolio-light.png" />
+    <img src="docs/showcase/ennoia-portfolio-dark.png" alt="ἔννοια — Ennoia Workspace Preview" width="100%" />
+  </picture>
+</p>
+
+---
+
+## Visual Showcase
+
+| Warm Chalk Light Mode | Obsidian Dark Mode |
+| :---: | :---: |
+| <img src="docs/showcase/ennoia-portfolio-light.png" alt="Ennoia Warm Chalk Light Mode" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-dark.png" alt="Ennoia Obsidian Dark Mode" width="100%" /> |
+
+| Per-Project Graph &amp; Side Peek | Android App &amp; Native Home Screen Widgets |
+| :---: | :---: |
+| <img src="docs/showcase/ennoia-portfolio-graph-dark.png" alt="Ennoia Per-Project Graph & Relation Map" width="100%" /> | <img src="docs/showcase/ennoia-portfolio-mobile-dual.png" alt="Ennoia Android App & Home Screen Widgets" width="100%" /> |
+
 ---
 
 ## Why Ennoia?
 
-Most note-taking workspaces force a trade-off:
-- **Structured workspaces (like Notion)** excel at nested documents, side peek, and multi-view databases, but lock your data in the cloud and lack freeform knowledge graphs.
-- **Local-first graph tools (like Obsidian)** give you ownership and visual graphs, but lack rich structured databases, inline views, and a dedicated mobile widget dashboard.
+Most productivity workspaces force an unnecessary trade-off between structured planning, visual thinking, and true offline ownership.
 
-**Ennoia** bridges both worlds in a lightweight **Rust + Tauri 2 + SQLite** binary (~4 MB desktop installer, ~14 MB native Android APK): your notes live 100% locally in SQLite with zero vendor lock-in, offline KaTeX math rendering, per-project continuity graphs, and optional bidirectional sync across Desktop and Android using your own Supabase instance.
+**ἔννοια (Ennoia)** brings them together in a single lightweight **Rust + Tauri 2 + SQLite** binary (~4.3 MB desktop installer, ~15 MB native Android APK): your notes live 100% locally in SQLite with **FTS5 BM25 instant search**, offline **KaTeX** math rendering, **per-project visual graphs**, **9 curated themes** (including *Warm Chalk* and *Obsidian Black*), **English &amp; Indonesian UI**, **Voice English** practice, and optional **AES-256-GCM** end-to-end encrypted sync across Desktop and Android.
 
 ---
 
