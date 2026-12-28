@@ -3,7 +3,7 @@
   <h1>ἔννοια — Ennoia</h1>
   <p>
     <a href="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml"><img src="https://github.com/hilalhibrizii/ennoia/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/Ayalna-Inovasi-Group/ennoia/releases"><img src="https://img.shields.io/github/v/release/Ayalna-Inovasi-Group/ennoia?include_prereleases" alt="Release" /></a>
+    <a href="https://github.com/hilalhibrizii/ennoia/releases"><img src="https://img.shields.io/github/v/release/hilalhibrizii/ennoia?include_prereleases" alt="Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   </p>
   <p>
